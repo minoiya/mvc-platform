@@ -1,65 +1,11 @@
 import fs from 'node:fs';
-import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
-
-function checkPortAvailability(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-
-    server.unref();
-    server.on('error', () => resolve(false));
-    server.on('listening', () => {
-      server.close();
-      resolve(true);
-    });
-
-    server.listen(port);
-  });
-}
-
-async function tryListeningPort(startPort: number): Promise<number> {
-  let port = startPort;
-
-  do {
-    if (await checkPortAvailability(port)) {
-      return port;
-    }
-
-    port += 1;
-  } while (port <= 65535);
-
-  throw new Error('No available port found between the start port and 65535');
-}
+import { createApp } from '#app';
+import { tryListeningPort } from '#utils/network';
 
 function createServer(): http.Server | https.Server {
-  const requestHandler: http.RequestListener = (req, res) => {
-    if (req.method === 'GET' && req.url === '/') {
-      res.writeHead(200, {
-        'Content-Type': 'application/json',
-      });
-
-      res.end(
-        JSON.stringify({
-          success: true,
-          message: 'Welcome to Minoiya!',
-        })
-      );
-
-      return;
-    }
-
-    res.writeHead(404, {
-      'Content-Type': 'application/json',
-    });
-
-    res.end(
-      JSON.stringify({
-        success: false,
-        message: 'Route not found',
-      })
-    );
-  };
+  const app = createApp();
 
   if (process.env.ENABLE_HTTPS === 'true') {
     const keyFile = process.env.SSL_KEY_FILE;
@@ -72,38 +18,54 @@ function createServer(): http.Server | https.Server {
     const key = fs.readFileSync(keyFile);
     const cert = fs.readFileSync(certFile);
 
-    return https.createServer({ key, cert }, requestHandler);
+    return https.createServer({ key, cert }, app);
   }
 
-  return http.createServer(requestHandler);
+  return http.createServer(app);
+}
+
+function attachShutdownHandlers(server: http.Server | https.Server): void {
+  let shuttingDown = false;
+
+  const shutdown = (signal: NodeJS.Signals): void => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    console.log(`received ${signal}, closing server...`);
+
+    const forceTimer = setTimeout(() => {
+      server.closeAllConnections?.();
+      process.exit(1);
+    }, 10_000);
+    forceTimer.unref();
+
+    server.close((err) => {
+      clearTimeout(forceTimer);
+      if (err) {
+        console.error('error during server shutdown:', err);
+        process.exit(1);
+      }
+      process.exit(0);
+    });
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
 async function bootstrap(): Promise<void> {
   const startPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   const chosenPort = await tryListeningPort(startPort);
-
   const server = createServer();
 
-  server.listen(chosenPort, () => {
-    console.log(`Application started on port ${chosenPort}`);
+  attachShutdownHandlers(server);
+
+  server.on('listening', () => {
+    console.log(`application started on port ${chosenPort}`);
   });
 
-  const shutdown = (signal: NodeJS.Signals): void => {
-    console.log(`\nReceived ${signal}, shutting down gracefully...`);
-
-    server.close((error) => {
-      if (error) {
-        console.error('Error during server shutdown:', error);
-        process.exitCode = 1;
-        return;
-      }
-
-      console.log('HTTP server closed successfully.');
-    });
-  };
-
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
+  server.listen(chosenPort);
 }
 
 void bootstrap();

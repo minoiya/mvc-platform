@@ -11,8 +11,19 @@
     "resolveJsonModule": true,
     "sourceMap": true,
     "declaration": false,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "#app": ["./src/app.ts"],
+      "#config/*": ["./src/config/*.ts"],
+      "#contracts/*": ["./src/contracts/*.ts"],
+      "#controllers": ["./src/controllers/index.ts"],
+      "#middlewares/*": ["./src/middlewares/*.ts"],
+      "#routes/*": ["./src/routes/*.ts"],
+      "#services/*": ["./src/services/*.ts"],
+      "#utils/*": ["./src/utils/*.ts"],
+      "#validators/*": ["./src/validators/*.ts"]
+    }
   },
-  "include": ["main.ts", "src/**/*"],
+  "include": ["main.ts", "src/**/*", "tests/**/*"],
   "exclude": ["node_modules", "dist"]
 }

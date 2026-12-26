@@ -97,14 +97,18 @@ For HTTPS inside the container, mount your certificate directory and set `ENABLE
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and adjust as needed (currently `.env.example` is empty; `main.ts` reads the following variables):
+Copy `.env.example` to `.env` and adjust as needed:
 
-| Variable        | Default | Description                                       |
-| :-------------- | :------ | :------------------------------------------------ |
-| `PORT`          | `3000`  | Starting port; scans upward until `65535` if busy |
-| `ENABLE_HTTPS`  | `false` | Set to `true` to start an HTTPS server            |
-| `SSL_KEY_FILE`  | -       | Required when `ENABLE_HTTPS=true`                 |
-| `SSL_CERT_FILE` | -       | Required when `ENABLE_HTTPS=true`                 |
+| Variable        | Default      | Description                                         |
+| :-------------- | :----------- | :-------------------------------------------------- |
+| `TZ`            | `UTC`        | Process/container timezone                          |
+| `PORT`          | `3000`       | Starting port; scans upward until `65535` if busy   |
+| `DEBUG`         | -            | Optional debug namespace flags                      |
+| `NODE_ENV`      | `production` | Runtime environment (`development` or `production`) |
+| `CORS_ORIGIN`   | `*`          | Allowed CORS origin (`*` enables reflective origin) |
+| `ENABLE_HTTPS`  | `false`      | Set to `true` to start an HTTPS server              |
+| `SSL_KEY_FILE`  | -            | Required when `ENABLE_HTTPS=true`                   |
+| `SSL_CERT_FILE` | -            | Required when `ENABLE_HTTPS=true`                   |
 
 ---
 

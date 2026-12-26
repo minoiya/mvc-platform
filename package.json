@@ -28,6 +28,7 @@
     "format:check": "prettier --check .",
     "format:fix": "prettier --write --ignore-unknown .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "test": "tsx --conditions=development --test tests/**/*.test.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -39,7 +40,28 @@
       "prettier --write --ignore-unknown"
     ]
   },
+  "imports": {
+    "#app": "./dist/src/app.js",
+    "#config/*": "./dist/src/config/*.js",
+    "#contracts/*": "./dist/src/contracts/*.js",
+    "#controllers": "./dist/src/controllers/index.js",
+    "#middlewares/*": "./dist/src/middlewares/*.js",
+    "#routes/*": "./dist/src/routes/*.js",
+    "#services/*": "./dist/src/services/*.js",
+    "#utils/*": "./dist/src/utils/*.js",
+    "#validators/*": "./dist/src/validators/*.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-validator": "^7.3.2",
+    "helmet": "^9.0.0",
+    "jose": "^6.3.1"
+  },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/http-errors": "^2.0.5",
     "@types/node": "^26.6.12",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
