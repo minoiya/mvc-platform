@@ -27,6 +27,10 @@ export interface OtpVerificationRequest {
   otp: string;
 }
 
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
 export interface AuthSessionResponse {
   accessToken: string;
   refreshToken: string;

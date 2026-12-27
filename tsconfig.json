@@ -17,6 +17,7 @@
       "#config/*": ["./src/config/*.ts"],
       "#contracts/*": ["./src/contracts/*.ts"],
       "#controllers": ["./src/controllers/index.ts"],
+      "#database/*": ["./src/database/*.ts"],
       "#middlewares/*": ["./src/middlewares/*.ts"],
       "#routes/*": ["./src/routes/*.ts"],
       "#services/*": ["./src/services/*.ts"],
@@ -24,6 +25,6 @@
       "#validators/*": ["./src/validators/*.ts"]
     }
   },
-  "include": ["main.ts", "src/**/*", "tests/**/*"],
+  "include": ["main.ts", "drizzle.config.ts", "src/**/*", "tests/**/*", "scripts/**/*"],
   "exclude": ["node_modules", "dist"]
 }

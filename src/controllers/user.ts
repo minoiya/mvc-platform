@@ -1,11 +1,26 @@
 import type { Request, Response } from 'express';
 import { matchedData } from 'express-validator';
 import type { ApiError, ApiSuccess } from '#contracts/common';
-import type { CreateUserRequest, UpdateUserProfileRequest, UserIdParams, UserProfile } from '#contracts/user';
-import * as userService from '#services/user';
+import type {
+  CreateUserRequest,
+  SetUserAdminRequest,
+  UpdateUserProfileRequest,
+  UserIdParams,
+  UserProfile,
+} from '#contracts/user';
+import * as defaultUserService from '#services/user';
 
-export function getUsers(req: Request, res: Response): Response {
-  const users = userService.listUsers();
+function getUserService(req: Request): typeof defaultUserService {
+  return req.app.locals.services?.userService ?? defaultUserService;
+}
+
+function canAccessUser(req: Request, targetUserId: string): boolean {
+  if (!req.user) return false;
+  return req.user.isAdmin || req.user.id === targetUserId;
+}
+
+export async function getUsers(req: Request, res: Response): Promise<Response> {
+  const users = await getUserService(req).listUsers();
 
   const payload: ApiSuccess<UserProfile[]> = {
     success: true,
@@ -16,9 +31,9 @@ export function getUsers(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function createUser(req: Request, res: Response): Response {
+export async function createUser(req: Request, res: Response): Promise<Response> {
   const body = matchedData<CreateUserRequest>(req, { locations: ['body'] });
-  const user = userService.createUser(body);
+  const user = await getUserService(req).createUser(body);
 
   const payload: ApiSuccess<UserProfile> = {
     success: true,
@@ -29,9 +44,23 @@ export function createUser(req: Request, res: Response): Response {
   return res.status(201).json(payload);
 }
 
-export function viewProfile(req: Request, res: Response): Response {
+export async function viewProfile(req: Request, res: Response): Promise<Response> {
   const { userId } = matchedData<UserIdParams>(req, { locations: ['params'] });
-  const user = userService.getUserById(userId);
+
+  if (!canAccessUser(req, userId)) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'FORBIDDEN',
+        message: 'You are not allowed to view this profile',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(403).json(errorPayload);
+  }
+
+  const user = await getUserService(req).getUserById(userId);
 
   if (!user) {
     const errorPayload: ApiError = {
@@ -55,10 +84,24 @@ export function viewProfile(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function updateProfile(req: Request, res: Response): Response {
+export async function updateProfile(req: Request, res: Response): Promise<Response> {
   const { userId } = matchedData<UserIdParams>(req, { locations: ['params'] });
+
+  if (!canAccessUser(req, userId)) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'FORBIDDEN',
+        message: 'You are not allowed to update this profile',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(403).json(errorPayload);
+  }
+
   const body = matchedData<UpdateUserProfileRequest>(req, { locations: ['body'] });
-  const updated = userService.updateUser(userId, body);
+  const updated = await getUserService(req).updateUser(userId, body);
 
   if (!updated) {
     const errorPayload: ApiError = {
@@ -82,9 +125,63 @@ export function updateProfile(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function deleteUser(req: Request, res: Response): Response {
+export async function updateRole(req: Request, res: Response): Promise<Response> {
   const { userId } = matchedData<UserIdParams>(req, { locations: ['params'] });
-  const deleted = userService.deleteUser(userId);
+  const { isAdmin } = matchedData<SetUserAdminRequest>(req, { locations: ['body'] });
+
+  const result = await getUserService(req).setUserAdmin(userId, isAdmin);
+
+  if (result === 'LAST_ADMIN') {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'LAST_ADMIN',
+        message: 'Cannot remove admin privilege from the last remaining admin',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(409).json(errorPayload);
+  }
+
+  if (!result) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'USER_NOT_FOUND',
+        message: `User ${userId} not found`,
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(404).json(errorPayload);
+  }
+
+  const payload: ApiSuccess<UserProfile> = {
+    success: true,
+    data: result,
+    meta: { requestId: req.requestId },
+  };
+
+  return res.json(payload);
+}
+
+export async function deleteUser(req: Request, res: Response): Promise<Response> {
+  const { userId } = matchedData<UserIdParams>(req, { locations: ['params'] });
+  const deleted = await getUserService(req).deleteUser(userId);
+
+  if (deleted === 'LAST_ADMIN') {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'LAST_ADMIN',
+        message: 'Cannot delete the last remaining admin',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(409).json(errorPayload);
+  }
 
   if (!deleted) {
     const errorPayload: ApiError = {

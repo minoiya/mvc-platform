@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
+import { SignJWT, jwtVerify } from 'jose';
+import {
+  jwtAccessExpiresInSeconds,
+  jwtAccessSecret,
+  jwtRefreshExpiresInSeconds,
+  jwtRefreshSecret,
+} from '#config/security';
 import type {
   AuthSessionResponse,
   ForgotPasswordRequest,
   OtpVerificationRequest,
+  RefreshTokenRequest,
   ResetPasswordRequest,
   SignInRequest,
   SignOutRequest,
@@ -10,31 +18,86 @@ import type {
 } from '#contracts/auth';
 import type { UserProfile } from '#contracts/user';
 import * as userService from '#services/user';
+import { verifyPassword } from '#utils/password';
+
+const accessSecretKey = new TextEncoder().encode(jwtAccessSecret);
+const refreshSecretKey = new TextEncoder().encode(jwtRefreshSecret);
 
 const revokedRefreshTokens = new Set<string>();
 const pendingResetTokens = new Map<string, string>();
 const pendingOtps = new Map<string, string>();
 
-export function signUp(input: SignUpRequest): UserProfile {
-  return userService.createUser({
-    username: input.username,
-    fullName: input.fullName,
-  });
-}
+async function issueSession(user: Pick<UserProfile, 'id' | 'username' | 'isAdmin'>): Promise<AuthSessionResponse> {
+  const accessToken = await new SignJWT({
+    username: user.username,
+    isAdmin: user.isAdmin,
+    type: 'access',
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime(`${jwtAccessExpiresInSeconds}s`)
+    .sign(accessSecretKey);
 
-export function signIn(input: SignInRequest): AuthSessionResponse {
-  const refreshToken = `mock_rt_${randomUUID()}`;
-  const resetToken = `mock_reset_${randomUUID()}`;
-
-  pendingResetTokens.set(resetToken, input.identity);
-  pendingOtps.set('123456', input.identity);
+  const refreshToken = await new SignJWT({
+    type: 'refresh',
+    jti: randomUUID(),
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime(`${jwtRefreshExpiresInSeconds}s`)
+    .sign(refreshSecretKey);
 
   return {
-    accessToken: `mock_at_${randomUUID()}`,
+    accessToken,
     refreshToken,
     tokenType: 'Bearer',
-    expiresIn: 900,
+    expiresIn: jwtAccessExpiresInSeconds,
   };
+}
+
+export async function signUp(input: SignUpRequest): Promise<UserProfile> {
+  return userService.createUser(
+    {
+      username: input.username,
+      fullName: input.fullName,
+      password: input.password,
+    },
+    input.password
+  );
+}
+
+export async function signIn(input: SignInRequest): Promise<AuthSessionResponse | null> {
+  const user = await userService.getUserAuthByUsername(input.identity);
+  if (!user) return null;
+
+  const isValid = verifyPassword(input.password, user.passwordHash);
+  if (!isValid) return null;
+
+  return issueSession(user);
+}
+
+export async function refreshSession(input: RefreshTokenRequest): Promise<AuthSessionResponse | null> {
+  if (revokedRefreshTokens.has(input.refreshToken)) {
+    return null;
+  }
+
+  try {
+    const { payload } = await jwtVerify(input.refreshToken, refreshSecretKey);
+    const sub = typeof payload.sub === 'string' ? payload.sub : '';
+    if (!sub || payload.type !== 'refresh') {
+      return null;
+    }
+
+    const user = await userService.getUserById(sub);
+    if (!user) return null;
+
+    revokedRefreshTokens.add(input.refreshToken);
+    return issueSession(user);
+  } catch {
+    return null;
+  }
 }
 
 export function signOut(input: SignOutRequest): { revoked: boolean } {
@@ -43,7 +106,7 @@ export function signOut(input: SignOutRequest): { revoked: boolean } {
 }
 
 export function forgotPassword(input: ForgotPasswordRequest): { requested: boolean } {
-  const resetToken = `mock_reset_${randomUUID()}`;
+  const resetToken = `reset_${randomUUID()}`;
   pendingResetTokens.set(resetToken, input.identity);
   pendingOtps.set('123456', input.identity);
 

@@ -4,6 +4,7 @@ import type {
   AuthSessionResponse,
   ForgotPasswordRequest,
   OtpVerificationRequest,
+  RefreshTokenRequest,
   ResetPasswordRequest,
   SignInRequest,
   SignOutRequest,
@@ -11,11 +12,15 @@ import type {
 } from '#contracts/auth';
 import type { ApiError, ApiSuccess } from '#contracts/common';
 import type { UserProfile } from '#contracts/user';
-import * as authService from '#services/auth';
+import * as defaultAuthService from '#services/auth';
 
-export function signUp(req: Request, res: Response): Response {
+function getAuthService(req: Request): typeof defaultAuthService {
+  return req.app.locals.services?.authService ?? defaultAuthService;
+}
+
+export async function signUp(req: Request, res: Response): Promise<Response> {
   const body = matchedData<SignUpRequest>(req, { locations: ['body'] });
-  const user = authService.signUp(body);
+  const user = await getAuthService(req).signUp(body);
 
   const payload: ApiSuccess<{ user: UserProfile }> = {
     success: true,
@@ -26,9 +31,22 @@ export function signUp(req: Request, res: Response): Response {
   return res.status(201).json(payload);
 }
 
-export function signIn(req: Request, res: Response): Response {
+export async function signIn(req: Request, res: Response): Promise<Response> {
   const body = matchedData<SignInRequest>(req, { locations: ['body'] });
-  const session = authService.signIn(body);
+  const session = await getAuthService(req).signIn(body);
+
+  if (!session) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid username or password',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(401).json(errorPayload);
+  }
 
   const payload: ApiSuccess<AuthSessionResponse> = {
     success: true,
@@ -41,7 +59,7 @@ export function signIn(req: Request, res: Response): Response {
 
 export function signOut(req: Request, res: Response): Response {
   const body = matchedData<SignOutRequest>(req, { locations: ['body'] });
-  const result = authService.signOut(body);
+  const result = getAuthService(req).signOut(body);
 
   const payload: ApiSuccess<{ revoked: boolean }> = {
     success: true,
@@ -54,7 +72,7 @@ export function signOut(req: Request, res: Response): Response {
 
 export function forgotPassword(req: Request, res: Response): Response {
   const body = matchedData<ForgotPasswordRequest>(req, { locations: ['body'] });
-  const result = authService.forgotPassword(body);
+  const result = getAuthService(req).forgotPassword(body);
 
   const payload: ApiSuccess<{ requested: boolean }> = {
     success: true,
@@ -67,7 +85,7 @@ export function forgotPassword(req: Request, res: Response): Response {
 
 export function resetPassword(req: Request, res: Response): Response {
   const body = matchedData<ResetPasswordRequest>(req, { locations: ['body'] });
-  const result = authService.resetPassword(body);
+  const result = getAuthService(req).resetPassword(body);
 
   if (!result.reset) {
     const errorPayload: ApiError = {
@@ -93,7 +111,7 @@ export function resetPassword(req: Request, res: Response): Response {
 
 export function otpVerification(req: Request, res: Response): Response {
   const body = matchedData<OtpVerificationRequest>(req, { locations: ['body'] });
-  const result = authService.verifyOtp(body);
+  const result = getAuthService(req).verifyOtp(body);
 
   if (!result.verified) {
     const errorPayload: ApiError = {
@@ -111,6 +129,32 @@ export function otpVerification(req: Request, res: Response): Response {
   const payload: ApiSuccess<{ verified: boolean }> = {
     success: true,
     data: result,
+    meta: { requestId: req.requestId },
+  };
+
+  return res.json(payload);
+}
+
+export async function refreshToken(req: Request, res: Response): Promise<Response> {
+  const body = matchedData<RefreshTokenRequest>(req, { locations: ['body'] });
+  const session = await getAuthService(req).refreshSession(body);
+
+  if (!session) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'INVALID_REFRESH_TOKEN',
+        message: 'Refresh token is invalid, expired, or revoked',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(401).json(errorPayload);
+  }
+
+  const payload: ApiSuccess<AuthSessionResponse> = {
+    success: true,
+    data: session,
     meta: { requestId: req.requestId },
   };
 

@@ -1,14 +1,35 @@
 import { Router } from 'express';
 import { userController } from '#controllers';
+import { requireAdmin, requireAuth } from '#middlewares/auth';
 import { validateRequest } from '#middlewares/validate';
-import { createUserValidation, updateProfileValidation, userIdParamValidation } from '#validators/user';
+import {
+  createUserValidation,
+  setUserRoleValidation,
+  updateProfileValidation,
+  userIdParamValidation,
+} from '#validators/user';
 
 const router = Router();
 
-router.get('/', userController.getUsers);
-router.post('/', createUserValidation(), validateRequest, userController.createUser);
-router.get('/profile/:userId', userIdParamValidation(), validateRequest, userController.viewProfile);
-router.patch('/profile/:userId', updateProfileValidation(), validateRequest, userController.updateProfile);
-router.delete('/profile/:userId', userIdParamValidation(), validateRequest, userController.deleteUser);
+router.get('/', requireAuth, requireAdmin, userController.getUsers);
+router.post('/', requireAuth, requireAdmin, createUserValidation, validateRequest, userController.createUser);
+router.get('/profile/:userId', requireAuth, userIdParamValidation, validateRequest, userController.viewProfile);
+router.patch('/profile/:userId', requireAuth, updateProfileValidation, validateRequest, userController.updateProfile);
+router.patch(
+  '/:userId/role',
+  requireAuth,
+  requireAdmin,
+  setUserRoleValidation,
+  validateRequest,
+  userController.updateRole
+);
+router.delete(
+  '/profile/:userId',
+  requireAuth,
+  requireAdmin,
+  userIdParamValidation,
+  validateRequest,
+  userController.deleteUser
+);
 
 export default router;

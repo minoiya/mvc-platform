@@ -9,6 +9,7 @@ node_modules/
 
 # Build & Runtime Outputs
 *.tsbuildinfo
+logs/
 dist/
 build/
 coverage/

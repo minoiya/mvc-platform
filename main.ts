@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { createApp } from '#app';
+import { closeDatabase } from '#database/index';
 import { tryListeningPort } from '#utils/network';
+import { logger } from '#utils/logger';
 
 function createServer(): http.Server | https.Server {
   const app = createApp();
@@ -32,21 +34,35 @@ function attachShutdownHandlers(server: http.Server | https.Server): void {
       return;
     }
     shuttingDown = true;
-    console.log(`received ${signal}, closing server...`);
+    logger.info({ signal }, 'received shutdown signal, closing server');
 
     const forceTimer = setTimeout(() => {
       server.closeAllConnections?.();
-      process.exit(1);
+      void closeDatabase().finally(() => {
+        process.exit(1);
+      });
     }, 10_000);
     forceTimer.unref();
 
     server.close((err) => {
-      clearTimeout(forceTimer);
-      if (err) {
-        console.error('error during server shutdown:', err);
-        process.exit(1);
-      }
-      process.exit(0);
+      void (async () => {
+        try {
+          await closeDatabase();
+        } catch (dbErr) {
+          clearTimeout(forceTimer);
+          logger.error({ err: dbErr }, 'error closing database pool');
+          process.exit(1);
+          return;
+        }
+
+        clearTimeout(forceTimer);
+        if (err) {
+          logger.error({ err }, 'error during server shutdown');
+          process.exit(1);
+          return;
+        }
+        process.exit(0);
+      })();
     });
   };
 
@@ -62,7 +78,7 @@ async function bootstrap(): Promise<void> {
   attachShutdownHandlers(server);
 
   server.on('listening', () => {
-    console.log(`application started on port ${chosenPort}`);
+    logger.info({ port: chosenPort }, 'application started');
   });
 
   server.listen(chosenPort);
