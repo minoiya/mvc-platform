@@ -88,13 +88,7 @@ export function initSignOutButton(options: { selector: string; redirectTo: strin
 
       try {
         const session = await getAuthSession();
-        if (session?.refreshToken) {
-          await apiClient.post('/auth/sign-out', {
-            refreshToken: session.refreshToken,
-          });
-        } else {
-          await apiClient.post('/auth/sign-out', { refreshToken: 'cookie-only' });
-        }
+        await apiClient.post('/auth/sign-out', session?.refreshToken ? { refreshToken: session.refreshToken } : {});
       } catch {
         // Ignore network/revocation errors and proceed with local sign-out
       } finally {

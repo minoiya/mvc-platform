@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import { matchedData } from 'express-validator';
+import { isProduction } from '#config/env';
+import { jwtAccessExpiresInSeconds, jwtRefreshExpiresInSeconds } from '#config/security';
 import type {
   AuthSessionResponse,
   ForgotPasswordRequest,
@@ -7,15 +9,13 @@ import type {
   RefreshTokenRequest,
   ResetPasswordRequest,
   SignInRequest,
-  SignOutRequest,
   SignUpRequest,
 } from '#contracts/auth';
 import type { ApiError, ApiSuccess } from '#contracts/common';
 import type { UserProfile } from '#contracts/user';
 import * as defaultAuthService from '#services/auth';
-import { isProduction } from '#config/env';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '#middlewares/auth';
-import { jwtAccessExpiresInSeconds, jwtRefreshExpiresInSeconds } from '#config/security';
+import { parseCookies } from '#utils/cookies';
 
 function getAuthService(req: Request): typeof defaultAuthService {
   return req.app.locals.services?.authService ?? defaultAuthService;
@@ -43,6 +43,13 @@ function setAuthCookies(res: Response, session: AuthSessionResponse): void {
 function clearAuthCookies(res: Response): void {
   res.clearCookie(ACCESS_TOKEN_COOKIE, { path: '/' });
   res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
+}
+
+function extractRefreshToken(req: Request): string | undefined {
+  const cookies = parseCookies(req.get('cookie'));
+  const cookieToken = cookies.get(REFRESH_TOKEN_COOKIE);
+  const body = matchedData<Partial<RefreshTokenRequest>>(req, { locations: ['body'] });
+  return cookieToken || body.refreshToken;
 }
 
 export async function signUp(req: Request, res: Response): Promise<Response> {
@@ -87,14 +94,19 @@ export async function signIn(req: Request, res: Response): Promise<Response> {
 }
 
 export async function signOut(req: Request, res: Response): Promise<Response> {
-  const body = matchedData<SignOutRequest>(req, { locations: ['body'] });
-  const result = await getAuthService(req).signOut(body);
+  const refreshToken = extractRefreshToken(req);
+
+  let revoked = false;
+  if (refreshToken) {
+    const result = await getAuthService(req).signOut({ refreshToken });
+    revoked = result.revoked;
+  }
 
   clearAuthCookies(res);
 
   const payload: ApiSuccess<{ revoked: boolean }> = {
     success: true,
-    data: result,
+    data: { revoked },
     meta: { requestId: req.requestId },
   };
 
@@ -167,8 +179,22 @@ export async function otpVerification(req: Request, res: Response): Promise<Resp
 }
 
 export async function refreshToken(req: Request, res: Response): Promise<Response> {
-  const body = matchedData<RefreshTokenRequest>(req, { locations: ['body'] });
-  const session = await getAuthService(req).refreshSession(body);
+  const token = extractRefreshToken(req);
+
+  if (!token) {
+    const errorPayload: ApiError = {
+      success: false,
+      error: {
+        code: 'INVALID_REFRESH_TOKEN',
+        message: 'Refresh token is missing',
+      },
+      requestId: req.requestId,
+    };
+
+    return res.status(401).json(errorPayload);
+  }
+
+  const session = await getAuthService(req).refreshSession({ refreshToken: token });
 
   if (!session) {
     const errorPayload: ApiError = {

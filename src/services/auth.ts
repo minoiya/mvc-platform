@@ -19,9 +19,9 @@ import type {
 } from '#contracts/auth';
 import type { UserProfile } from '#contracts/user';
 import { db } from '#database/index';
-import { otpCodes, passwordResetTokens, revokedRefreshTokens } from '#database/schema';
+import { otpCodes, passwordResetTokens, revokedRefreshTokens, users } from '#database/schema';
 import * as userService from '#services/user';
-import { verifyPassword } from '#utils/password';
+import { hashPassword, verifyPassword } from '#utils/password';
 
 export interface AuthCleanupResult {
   revokedRefreshTokens: number;
@@ -169,12 +169,33 @@ export async function resetPassword(input: ResetPasswordRequest): Promise<{ rese
   const tokenHash = hashToken(input.resetToken);
   const now = new Date();
 
-  const [deleted] = await db
-    .delete(passwordResetTokens)
-    .where(and(eq(passwordResetTokens.tokenHash, tokenHash), gt(passwordResetTokens.expiresAt, now)))
-    .returning({ id: passwordResetTokens.id });
+  const reset = await db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(passwordResetTokens)
+      .where(and(eq(passwordResetTokens.tokenHash, tokenHash), gt(passwordResetTokens.expiresAt, now)))
+      .returning({ identity: passwordResetTokens.identity });
 
-  return { reset: Boolean(deleted) };
+    if (!deleted) {
+      return false;
+    }
+
+    const [updatedUser] = await tx
+      .update(users)
+      .set({
+        passwordHash: hashPassword(input.newPassword),
+        updatedAt: now,
+      })
+      .where(eq(users.username, deleted.identity))
+      .returning({ id: users.id });
+
+    if (!updatedUser) {
+      return false;
+    }
+
+    return true;
+  });
+
+  return { reset };
 }
 
 export async function verifyOtp(input: OtpVerificationRequest): Promise<{ verified: boolean }> {

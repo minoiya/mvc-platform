@@ -1,11 +1,7 @@
 import { body, type ValidationChain } from 'express-validator';
 
 export const refreshTokenValidation: ValidationChain[] = [
-  body('refreshToken')
-    .notEmpty()
-    .withMessage('This field is required')
-    .isString()
-    .withMessage('This field must be a string'),
+  body('refreshToken').optional().isString().withMessage('This field must be a string'),
 ];
 
 export const signUpValidation: ValidationChain[] = [
@@ -43,11 +39,7 @@ export const signInValidation: ValidationChain[] = [
 ];
 
 export const signOutValidation: ValidationChain[] = [
-  body('refreshToken')
-    .notEmpty()
-    .withMessage('This field is required')
-    .isString()
-    .withMessage('This field must be a string'),
+  body('refreshToken').optional().isString().withMessage('This field must be a string'),
 ];
 
 export const forgotPasswordValidation: ValidationChain[] = [
