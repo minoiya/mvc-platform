@@ -4,7 +4,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import nunjucks from 'nunjucks';
 import { pinoHttp } from 'pino-http';
-import { assetUrl, corsOrigin, isProduction, isTest } from '#config/env';
+import { isProduction, isTest } from '#config/env';
 import { requestId, setRouteArea } from '#middlewares/common';
 import { errorHandler, notFoundHandler } from '#middlewares/error';
 import { subdomainRouter } from '#middlewares/subdomain';
@@ -15,6 +15,7 @@ import * as defaultAuthService from '#services/auth';
 import * as defaultUserService from '#services/user';
 import { logger } from '#utils/logger';
 import { viteAssets } from '#utils/vite';
+import { corsOptions, helmetOptions } from '#config/security';
 
 export interface AppServices {
   authService: typeof defaultAuthService;
@@ -24,7 +25,6 @@ export interface AppServices {
 export function createApp(services?: Partial<AppServices>): Express {
   const app = express();
   const viewsDir = path.resolve(process.cwd(), 'views');
-  const cdnOrigin = /^https?:\/\//i.test(assetUrl) ? new URL(assetUrl).origin : null;
   const STATIC_ASSET_EXT_REGEX = /\.(css|js|mjs|map|ico|png|jpe?g|gif|svg|webp|woff2?|ttf|eot)$/i;
 
   app.locals.services = {
@@ -34,27 +34,8 @@ export function createApp(services?: Partial<AppServices>): Express {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(
-    helmet({
-      contentSecurityPolicy: isProduction
-        ? {
-            directives: {
-              defaultSrc: ["'self'"],
-              scriptSrc: ["'self'", ...(cdnOrigin ? [cdnOrigin] : [])],
-              styleSrc: ["'self'", "'unsafe-inline'", ...(cdnOrigin ? [cdnOrigin] : [])],
-              fontSrc: ["'self'", 'data:', ...(cdnOrigin ? [cdnOrigin] : [])],
-              imgSrc: ["'self'", 'data:', ...(cdnOrigin ? [cdnOrigin] : [])],
-            },
-          }
-        : false,
-    })
-  );
-  app.use(
-    cors({
-      origin: corsOrigin === '*' ? true : corsOrigin,
-      credentials: true,
-    })
-  );
+  app.use(helmet(helmetOptions));
+  app.use(cors(corsOptions));
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 

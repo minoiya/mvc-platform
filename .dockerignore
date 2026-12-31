@@ -2,6 +2,7 @@ node_modules
 .pnpm-store
 dist
 build
+public/assets
 coverage
 .git
 .github
