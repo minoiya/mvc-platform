@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import { SignJWT, jwtVerify } from 'jose';
 import {
   jwtAccessExpiresInSeconds,
@@ -17,15 +18,26 @@ import type {
   SignUpRequest,
 } from '#contracts/auth';
 import type { UserProfile } from '#contracts/user';
+import { db } from '#database/index';
+import { otpCodes, passwordResetTokens, revokedRefreshTokens } from '#database/schema';
 import * as userService from '#services/user';
 import { verifyPassword } from '#utils/password';
+
+export interface AuthCleanupResult {
+  revokedRefreshTokens: number;
+  passwordResetTokens: number;
+  otpCodes: number;
+}
 
 const accessSecretKey = new TextEncoder().encode(jwtAccessSecret);
 const refreshSecretKey = new TextEncoder().encode(jwtRefreshSecret);
 
-const revokedRefreshTokens = new Set<string>();
-const pendingResetTokens = new Map<string, string>();
-const pendingOtps = new Map<string, string>();
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+function hashToken(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
 
 async function issueSession(
   user: Pick<UserProfile, 'id' | 'username' | 'isAdmin' | 'fullName'>
@@ -82,7 +94,15 @@ export async function signIn(input: SignInRequest): Promise<AuthSessionResponse 
 }
 
 export async function refreshSession(input: RefreshTokenRequest): Promise<AuthSessionResponse | null> {
-  if (revokedRefreshTokens.has(input.refreshToken)) {
+  const tokenHash = hashToken(input.refreshToken);
+
+  const [revoked] = await db
+    .select({ id: revokedRefreshTokens.id })
+    .from(revokedRefreshTokens)
+    .where(eq(revokedRefreshTokens.tokenHash, tokenHash))
+    .limit(1);
+
+  if (revoked) {
     return null;
   }
 
@@ -96,40 +116,95 @@ export async function refreshSession(input: RefreshTokenRequest): Promise<AuthSe
     const user = await userService.getUserById(sub);
     if (!user) return null;
 
-    revokedRefreshTokens.add(input.refreshToken);
+    const expiresAt =
+      typeof payload.exp === 'number'
+        ? new Date(payload.exp * 1000)
+        : new Date(Date.now() + jwtRefreshExpiresInSeconds * 1000);
+
+    await db
+      .insert(revokedRefreshTokens)
+      .values({ tokenHash, expiresAt })
+      .onConflictDoNothing({ target: revokedRefreshTokens.tokenHash });
+
     return issueSession(user);
   } catch {
     return null;
   }
 }
 
-export function signOut(input: SignOutRequest): { revoked: boolean } {
-  revokedRefreshTokens.add(input.refreshToken);
+export async function signOut(input: SignOutRequest): Promise<{ revoked: boolean }> {
+  const tokenHash = hashToken(input.refreshToken);
+  const expiresAt = new Date(Date.now() + jwtRefreshExpiresInSeconds * 1000);
+
+  await db
+    .insert(revokedRefreshTokens)
+    .values({ tokenHash, expiresAt })
+    .onConflictDoNothing({ target: revokedRefreshTokens.tokenHash });
+
   return { revoked: true };
 }
 
-export function forgotPassword(input: ForgotPasswordRequest): { requested: boolean } {
+export async function forgotPassword(input: ForgotPasswordRequest): Promise<{ requested: boolean }> {
   const resetToken = `reset_${randomUUID()}`;
-  pendingResetTokens.set(resetToken, input.identity);
-  pendingOtps.set('123456', input.identity);
+  const otp = String(randomInt(100000, 1000000));
+  const now = Date.now();
+
+  await Promise.all([
+    db.insert(passwordResetTokens).values({
+      tokenHash: hashToken(resetToken),
+      identity: input.identity,
+      expiresAt: new Date(now + RESET_TOKEN_TTL_MS),
+    }),
+    db.insert(otpCodes).values({
+      codeHash: hashToken(otp),
+      identity: input.identity,
+      expiresAt: new Date(now + OTP_TTL_MS),
+    }),
+  ]);
 
   return { requested: true };
 }
 
-export function resetPassword(input: ResetPasswordRequest): { reset: boolean } {
-  if (!pendingResetTokens.has(input.resetToken)) {
-    return { reset: false };
-  }
+export async function resetPassword(input: ResetPasswordRequest): Promise<{ reset: boolean }> {
+  const tokenHash = hashToken(input.resetToken);
+  const now = new Date();
 
-  pendingResetTokens.delete(input.resetToken);
-  return { reset: true };
+  const [deleted] = await db
+    .delete(passwordResetTokens)
+    .where(and(eq(passwordResetTokens.tokenHash, tokenHash), gt(passwordResetTokens.expiresAt, now)))
+    .returning({ id: passwordResetTokens.id });
+
+  return { reset: Boolean(deleted) };
 }
 
-export function verifyOtp(input: OtpVerificationRequest): { verified: boolean } {
-  if (!pendingOtps.has(input.otp)) {
-    return { verified: false };
-  }
+export async function verifyOtp(input: OtpVerificationRequest): Promise<{ verified: boolean }> {
+  const codeHash = hashToken(input.otp);
+  const now = new Date();
 
-  pendingOtps.delete(input.otp);
-  return { verified: true };
+  const [deleted] = await db
+    .delete(otpCodes)
+    .where(and(eq(otpCodes.codeHash, codeHash), gt(otpCodes.expiresAt, now)))
+    .returning({ id: otpCodes.id });
+
+  return { verified: Boolean(deleted) };
+}
+
+export async function cleanupExpiredAuthRecords(now: Date = new Date()): Promise<AuthCleanupResult> {
+  const [deletedRefreshTokens, deletedResetTokens, deletedOtpCodes] = await Promise.all([
+    db
+      .delete(revokedRefreshTokens)
+      .where(lte(revokedRefreshTokens.expiresAt, now))
+      .returning({ id: revokedRefreshTokens.id }),
+    db
+      .delete(passwordResetTokens)
+      .where(lte(passwordResetTokens.expiresAt, now))
+      .returning({ id: passwordResetTokens.id }),
+    db.delete(otpCodes).where(lte(otpCodes.expiresAt, now)).returning({ id: otpCodes.id }),
+  ]);
+
+  return {
+    revokedRefreshTokens: deletedRefreshTokens.length,
+    passwordResetTokens: deletedResetTokens.length,
+    otpCodes: deletedOtpCodes.length,
+  };
 }

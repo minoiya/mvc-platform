@@ -86,9 +86,9 @@ export async function signIn(req: Request, res: Response): Promise<Response> {
   return res.json(payload);
 }
 
-export function signOut(req: Request, res: Response): Response {
+export async function signOut(req: Request, res: Response): Promise<Response> {
   const body = matchedData<SignOutRequest>(req, { locations: ['body'] });
-  const result = getAuthService(req).signOut(body);
+  const result = await getAuthService(req).signOut(body);
 
   clearAuthCookies(res);
 
@@ -101,9 +101,9 @@ export function signOut(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function forgotPassword(req: Request, res: Response): Response {
+export async function forgotPassword(req: Request, res: Response): Promise<Response> {
   const body = matchedData<ForgotPasswordRequest>(req, { locations: ['body'] });
-  const result = getAuthService(req).forgotPassword(body);
+  const result = await getAuthService(req).forgotPassword(body);
 
   const payload: ApiSuccess<{ requested: boolean }> = {
     success: true,
@@ -114,9 +114,9 @@ export function forgotPassword(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function resetPassword(req: Request, res: Response): Response {
+export async function resetPassword(req: Request, res: Response): Promise<Response> {
   const body = matchedData<ResetPasswordRequest>(req, { locations: ['body'] });
-  const result = getAuthService(req).resetPassword(body);
+  const result = await getAuthService(req).resetPassword(body);
 
   if (!result.reset) {
     const errorPayload: ApiError = {
@@ -140,9 +140,9 @@ export function resetPassword(req: Request, res: Response): Response {
   return res.json(payload);
 }
 
-export function otpVerification(req: Request, res: Response): Response {
+export async function otpVerification(req: Request, res: Response): Promise<Response> {
   const body = matchedData<OtpVerificationRequest>(req, { locations: ['body'] });
-  const result = getAuthService(req).verifyOtp(body);
+  const result = await getAuthService(req).verifyOtp(body);
 
   if (!result.verified) {
     const errorPayload: ApiError = {

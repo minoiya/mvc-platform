@@ -29,6 +29,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx --conditions=development --env-file-if-exists=.env src/database/seeders/user.ts",
+    "auth:cleanup": "tsx --conditions=development --env-file-if-exists=.env scripts/cleanup-auth.ts",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format:check": "prettier --check .",

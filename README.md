@@ -14,7 +14,7 @@
 - **Subdomain-Compatible Multi-Area Routing:** Cleanly separates `api`, `web`, and `admin` namespaces. Supports both subdomain routing (`admin.example.com`) and path fallback (`/admin`) via `adminBasePath` (`setAdminBasePath` middleware).
 - **Nunjucks MPA Views + Vite Asset Pipeline:** Uses separate `resources/web/web.ts` (Bootstrap 5 + user profile dropdown) and `resources/admin/admin.ts` (AdminLTE v4 + DataTables v2) bundles with a dynamic `viteAssets()` helper and `layouts`/`partials` structure for both web and admin areas.
 - **PostgreSQL & Drizzle ORM:** Schema-first database setup with `drizzle-kit` migrations, admin seeder (`db:seed`), and `users` table modeling.
-- **JWT Authentication (Cookie + Bearer) & Guest Redirects:** Short-lived access tokens and long-lived refresh tokens signed with separate secrets (`jose`), `scrypt` password hashing (`node:crypto`), HttpOnly cookie support (`access_token`/`refresh_token`), `POST /api/v1/auth/refresh` rotation, optional `attachCurrentUser` middleware for public pages, and `redirectIfAuthenticated` / `redirectIfAdminAuthenticated` guest-only guards.
+- **PostgreSQL-Backed JWT Authentication & Guest Redirects:** Short-lived access tokens and long-lived refresh tokens signed with separate secrets (`jose`), `scrypt` password hashing (`node:crypto`), HttpOnly cookie support (`access_token`/`refresh_token`), and `POST /api/v1/auth/refresh` rotation. Revoked refresh tokens, password reset tokens, and OTP codes are stored as SHA-256 hashes with TTL expiration in PostgreSQL (`src/database/models/auth.ts`) for stateless, multi-instance safety, paired with `attachCurrentUser`, `redirectIfAuthenticated`, and `redirectIfAdminAuthenticated` middlewares.
 - **Admin Dashboard & User Management CRUD:** Populated AdminLTE v4 dashboard with live user statistics (total users, admins, new users in 7 days, recent registrations) and server runtime info, plus server-side DataTables v2 user management with Bootstrap 5 modals and Axios handlers (`create`, `edit`, `delete`, and `toggle role`).
 - **Role-Based Access Control (Admin Guard):** `requireAuth`, `requireAdmin`, and `requireAdminPage` middlewares, self-or-admin profile access checks, role management endpoint (`PATCH /api/v1/users/:userId/role`), and `LAST_ADMIN` protection.
 - **Request Validation:** Constant `ValidationChain[]` rules using `express-validator` paired with a centralized `validateRequest` middleware.
@@ -164,6 +164,14 @@ Build both the server (TypeScript) and frontend assets (Vite), then start the pr
 pnpm build:client
 pnpm build
 pnpm start
+
+### Auth Token & OTP Cleanup
+
+Expired revoked refresh tokens, password reset tokens, and OTP codes stored in PostgreSQL can be purged using:
+
+```bash
+pnpm auth:cleanup
+```
 
 ### Testing
 

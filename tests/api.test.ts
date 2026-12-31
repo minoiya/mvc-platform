@@ -150,6 +150,7 @@ const fakeAuthService: typeof realAuthService = {
       expiresIn: 900,
     };
   },
+  signOut: async (): Promise<{ revoked: boolean }> => ({ revoked: true }),
 };
 
 let server: http.Server;
@@ -309,5 +310,52 @@ describe('Admin role management & LAST_ADMIN guard', () => {
     assert.equal(res.status, 409);
     assert.equal(res.body.success, false);
     assert.equal(res.body.error.code, 'LAST_ADMIN');
+  });
+});
+
+describe('Auth cookies (Set-Cookie & clear-cookie)', () => {
+  it('POST /api/v1/auth/sign-in sets HttpOnly access_token and refresh_token cookies', async () => {
+    const res = await request<ApiSuccess<AuthSessionResponse>>('/api/v1/auth/sign-in', {
+      method: 'POST',
+      body: JSON.stringify({ identity: 'admin', password: 'admin-password-123' }),
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+
+    const setCookies = res.headers.getSetCookie();
+    const accessCookie = setCookies.find((cookie) => cookie.startsWith('access_token='));
+    const refreshCookie = setCookies.find((cookie) => cookie.startsWith('refresh_token='));
+
+    assert.ok(accessCookie, 'Expected Set-Cookie header for access_token');
+    assert.ok(refreshCookie, 'Expected Set-Cookie header for refresh_token');
+    assert.match(accessCookie, /HttpOnly/i);
+    assert.match(refreshCookie, /HttpOnly/i);
+    assert.match(accessCookie, /SameSite=Lax/i);
+    assert.match(refreshCookie, /SameSite=Lax/i);
+    assert.match(accessCookie, /Path=\//i);
+    assert.match(refreshCookie, /Path=\//i);
+  });
+
+  it('POST /api/v1/auth/sign-out clears access_token and refresh_token cookies', async () => {
+    const res = await request<ApiSuccess<{ revoked: boolean }>>('/api/v1/auth/sign-out', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken: 'rt_test-refresh-token' }),
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.revoked, true);
+
+    const setCookies = res.headers.getSetCookie();
+    const accessCookie = setCookies.find((cookie) => cookie.startsWith('access_token='));
+    const refreshCookie = setCookies.find((cookie) => cookie.startsWith('refresh_token='));
+
+    assert.ok(accessCookie, 'Expected Set-Cookie header clearing access_token');
+    assert.ok(refreshCookie, 'Expected Set-Cookie header clearing refresh_token');
+    assert.match(accessCookie, /^access_token=;/);
+    assert.match(refreshCookie, /^refresh_token=;/);
+    assert.match(accessCookie, /Expires=Thu, 01 Jan 1970 00:00:00 GMT/i);
+    assert.match(refreshCookie, /Expires=Thu, 01 Jan 1970 00:00:00 GMT/i);
   });
 });
