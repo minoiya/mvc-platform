@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authController } from '#controllers';
+import * as authController from '#controllers/api/auth';
 import { validateRequest } from '#middlewares/validate';
 import {
   forgotPasswordValidation,

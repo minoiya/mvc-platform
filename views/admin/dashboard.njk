@@ -1,0 +1,158 @@
+{% extends "layouts/admin.njk" %}
+
+{% block content %}
+<!-- Statistics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-primary shadow-sm mb-0">
+      <div class="inner">
+        <h3>{{ stats.totalUsers }}</h3>
+        <p>Total Users</p>
+      </div>
+      <i class="small-box-icon bi bi-people-fill"></i>
+      <a href="{{ adminBasePath }}/users"
+        class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        Manage users <i class="bi bi-arrow-right-circle ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-danger shadow-sm mb-0">
+      <div class="inner">
+        <h3>{{ stats.totalAdmins }}</h3>
+        <p>Total Admins</p>
+      </div>
+      <i class="small-box-icon bi bi-shield-lock-fill"></i>
+      <a href="{{ adminBasePath }}/users"
+        class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        View roles <i class="bi bi-arrow-right-circle ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-success shadow-sm mb-0">
+      <div class="inner">
+        <h3>{{ stats.newUsersLast7Days }}</h3>
+        <p>New Users (7 Days)</p>
+      </div>
+      <i class="small-box-icon bi bi-person-plus-fill"></i>
+      <a href="{{ adminBasePath }}/users"
+        class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        See all <i class="bi bi-arrow-right-circle ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="small-box text-bg-info shadow-sm mb-0">
+      <div class="inner">
+        <h3>{{ serverInfo.uptime }}</h3>
+        <p>Server Uptime</p>
+      </div>
+      <i class="small-box-icon bi bi-cpu-fill"></i>
+      <a href="/health" target="_blank" rel="noopener"
+        class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+        Health check <i class="bi bi-box-arrow-up-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content Row -->
+<div class="row g-3">
+  <!-- Recently Registered Users -->
+  <div class="col-12 col-lg-8">
+    <div class="card card-outline card-primary shadow-sm h-100">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-0">
+          <i class="bi bi-clock-history me-2"></i> Recently Registered Users
+        </h3>
+        <a href="{{ adminBasePath }}/users" class="btn btn-outline-primary btn-sm">
+          View All
+        </a>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-3">Username</th>
+                <th>Full Name</th>
+                <th>Role</th>
+                <th class="text-end pe-3">Joined (UTC)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for user in stats.recentUsers %}
+              <tr>
+                <td class="ps-3"><code>{{ user.username }}</code></td>
+                <td>{{ user.fullName }}</td>
+                <td>
+                  {% if user.isAdmin %}
+                  <span class="badge text-bg-danger">Admin</span>
+                  {% else %}
+                  <span class="badge text-bg-secondary">User</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-3 small text-body-secondary">{{ user.createdAtFormatted }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="4" class="text-center text-body-secondary py-4">No users registered yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Runtime & Quick Actions -->
+  <div class="col-12 col-lg-4">
+    <div class="card card-outline card-secondary shadow-sm h-100">
+      <div class="card-header">
+        <h3 class="card-title mb-0">
+          <i class="bi bi-hdd-stack me-2"></i> Server Info
+        </h3>
+      </div>
+
+      <div class="card-body d-flex flex-column justify-content-between gap-3">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span class="text-body-secondary">Environment</span>
+            <span
+              class="badge {{ 'text-bg-success' if serverInfo.environment == 'production' else 'text-bg-warning' }}">
+              {{ serverInfo.environment }}
+            </span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span class="text-body-secondary">Node.js</span>
+            <code>{{ serverInfo.nodeVersion }}</code>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span class="text-body-secondary">Memory (RSS)</span>
+            <span class="fw-semibold">{{ serverInfo.memoryRss }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span class="text-body-secondary">Database</span>
+            <span class="badge text-bg-success">Connected</span>
+          </li>
+        </ul>
+
+        <div class="d-grid gap-2">
+          <a href="{{ adminBasePath }}/users" class="btn btn-primary btn-sm">
+            <i class="bi bi-people me-1"></i> Manage Users
+          </a>
+          <a href="/" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-globe me-1"></i> Open Public Site
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

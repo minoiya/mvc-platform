@@ -1,0 +1,19 @@
+{% extends "layouts/auth-web.njk" %}
+
+{% block content %}
+<p class="login-box-msg">Enter the 6-digit verification code</p>
+
+<form action="/auth/otp-verification" method="post">
+  <div class="input-group mb-3">
+    <input type="text" name="otp" class="form-control text-center" placeholder="123456" maxlength="6"
+      inputmode="numeric" required autofocus />
+  </div>
+  <div class="d-grid mb-3">
+    <button type="submit" class="btn btn-primary">Verify OTP</button>
+  </div>
+</form>
+
+<p class="mb-0 text-center">
+  <a href="/auth/sign-in">Back to sign in</a>
+</p>
+{% endblock %}

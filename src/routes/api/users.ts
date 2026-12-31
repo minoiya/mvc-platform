@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { userController } from '#controllers';
+import * as userController from '#controllers/api/user';
 import { requireAdmin, requireAuth } from '#middlewares/auth';
 import { validateRequest } from '#middlewares/validate';
 import {
@@ -11,7 +11,7 @@ import {
 
 const router = Router();
 
-router.get('/', requireAuth, requireAdmin, userController.getUsers);
+router.get('/', requireAuth, requireAdmin, userController.usersDataTable);
 router.post('/', requireAuth, requireAdmin, createUserValidation, validateRequest, userController.createUser);
 router.get('/profile/:userId', requireAuth, userIdParamValidation, validateRequest, userController.viewProfile);
 router.patch('/profile/:userId', requireAuth, updateProfileValidation, validateRequest, userController.updateProfile);

@@ -22,3 +22,19 @@ export interface SetUserAdminRequest {
 export interface UserIdParams {
   userId: string;
 }
+
+export interface DataTableResponse<T> {
+  draw: number;
+  recordsTotal: number;
+  recordsFiltered: number;
+  data: T[];
+}
+
+export interface ListUsersDataTableQuery {
+  draw: number;
+  start: number;
+  length: number;
+  search?: string;
+  orderBy?: 'username' | 'fullName' | 'isAdmin' | 'createdAt';
+  orderDir?: 'asc' | 'desc';
+}

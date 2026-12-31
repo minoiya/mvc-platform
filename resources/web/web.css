@@ -1,0 +1,22 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.min.css';
+
+/* User profile dropdown (matching AdminLTE v4 header style) */
+.user-menu .user-image {
+  width: 2rem;
+  height: 2rem;
+  object-fit: cover;
+}
+
+.user-menu .dropdown-menu-lg {
+  min-width: 17.5rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.user-menu .user-header img {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+}

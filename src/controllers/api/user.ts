@@ -10,6 +10,12 @@ import type {
 } from '#contracts/user';
 import * as defaultUserService from '#services/user';
 
+const sortableColumns = new Map<string, 'username' | 'fullName' | 'isAdmin' | 'createdAt'>([
+  ['0', 'username'],
+  ['1', 'fullName'],
+  ['2', 'isAdmin'],
+]);
+
 function getUserService(req: Request): typeof defaultUserService {
   return req.app.locals.services?.userService ?? defaultUserService;
 }
@@ -29,6 +35,31 @@ export async function getUsers(req: Request, res: Response): Promise<Response> {
   };
 
   return res.json(payload);
+}
+
+export async function usersDataTable(req: Request, res: Response): Promise<Response> {
+  const draw = Number(req.query.draw ?? 1);
+  const start = Number(req.query.start ?? 0);
+  const length = Number(req.query.length ?? 10);
+
+  const searchObj = req.query.search as { value?: string } | undefined;
+  const search = typeof searchObj?.value === 'string' ? searchObj.value.trim() : '';
+
+  const orderArr = req.query.order as Array<{ column?: string; dir?: string }> | undefined;
+  const firstOrder = Array.isArray(orderArr) ? orderArr[0] : undefined;
+  const orderBy = firstOrder?.column ? sortableColumns.get(String(firstOrder.column)) : 'createdAt';
+  const orderDir = firstOrder?.dir === 'asc' ? 'asc' : 'desc';
+
+  const result = await getUserService(req).listUsersDataTable({
+    draw: Number.isFinite(draw) ? draw : 1,
+    start: Number.isFinite(start) ? start : 0,
+    length: Number.isFinite(length) ? length : 10,
+    search: search || undefined,
+    orderBy,
+    orderDir,
+  });
+
+  return res.json(result);
 }
 
 export async function createUser(req: Request, res: Response): Promise<Response> {

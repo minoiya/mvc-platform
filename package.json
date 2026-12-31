@@ -19,10 +19,12 @@
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\" && tsc && pnpm build:client",
     "typecheck": "tsc --noEmit",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:dev": "tsx watch --conditions=development --env-file-if-exists=.env main.ts",
+    "dev:client": "vite",
+    "build:client": "vite build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -49,7 +51,7 @@
     "#app": "./dist/src/app.js",
     "#config/*": "./dist/src/config/*.js",
     "#contracts/*": "./dist/src/contracts/*.js",
-    "#controllers": "./dist/src/controllers/index.js",
+    "#controllers/*": "./dist/src/controllers/*.js",
     "#database/*": "./dist/src/database/*.js",
     "#middlewares/*": "./dist/src/middlewares/*.js",
     "#routes/*": "./dist/src/routes/*.js",
@@ -58,24 +60,35 @@
     "#validators/*": "./dist/src/validators/*.js"
   },
   "dependencies": {
+    "@popperjs/core": "^2.11.8",
+    "admin-lte": "^4.10.5",
+    "axios": "^1.23.0",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
     "cors": "^2.8.6",
+    "datatables.net-bs5": "^3.1.8",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "express-validator": "^7.3.2",
     "helmet": "^9.0.0",
     "jose": "^6.3.1",
+    "localforage": "^1.10.0",
+    "nunjucks": "^3.2.4",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "pino-roll": "^4.0.0"
   },
   "devDependencies": {
+    "@types/bootstrap": "^5.2.11",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/http-errors": "^2.0.5",
     "@types/node": "^26.6.12",
+    "@types/nunjucks": "^3.2.7",
     "@types/pg": "^8.23.1",
+    "chokidar": "^6.0.1",
     "drizzle-kit": "^0.31.11",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
@@ -83,7 +96,8 @@
     "pino-pretty": "^13.2.0",
     "prettier": "3.10.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "devEngines": {
     "packageManager": {

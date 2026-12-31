@@ -8,6 +8,7 @@ import { jwtAccessSecret } from '#config/security';
 import type { AuthSessionResponse } from '#contracts/auth';
 import type { ApiError, ApiSuccess } from '#contracts/common';
 import type { CreateUserRequest, UpdateUserProfileRequest, UserProfile } from '#contracts/user';
+import { closeDatabase } from '#database/index';
 import * as realAuthService from '#services/auth';
 import * as realUserService from '#services/user';
 
@@ -167,9 +168,13 @@ before(async () => {
 });
 
 after(async () => {
+  server.closeAllConnections?.();
+
   await new Promise<void>((resolve, reject) => {
     server.close((err) => (err ? reject(err) : resolve()));
   });
+
+  await closeDatabase();
 });
 
 beforeEach(() => {
@@ -195,8 +200,8 @@ async function request<T = unknown>(
 }
 
 describe('Auth guards & INVALID_CREDENTIALS', () => {
-  it('POST /v1/auth/sign-in returns 401 INVALID_CREDENTIALS for wrong password', async () => {
-    const res = await request<ApiError>('/v1/auth/sign-in', {
+  it('POST /api/v1/auth/sign-in returns 401 INVALID_CREDENTIALS for wrong password', async () => {
+    const res = await request<ApiError>('/api/v1/auth/sign-in', {
       method: 'POST',
       body: JSON.stringify({ identity: 'admin', password: 'wrong-password' }),
     });
@@ -206,21 +211,21 @@ describe('Auth guards & INVALID_CREDENTIALS', () => {
     assert.equal(res.body.error.code, 'INVALID_CREDENTIALS');
   });
 
-  it('GET /v1/users returns 401 without bearer token', async () => {
-    const res = await request<ApiError>('/v1/users');
+  it('GET /api/v1/users returns 401 without bearer token', async () => {
+    const res = await request<ApiError>('/api/v1/users');
 
     assert.equal(res.status, 401);
     assert.equal(res.body.success, false);
     assert.equal(res.body.error.code, 'UNAUTHORIZED');
   });
 
-  it('GET /v1/users returns 403 for non-admin user', async () => {
-    const login = await request<ApiSuccess<AuthSessionResponse>>('/v1/auth/sign-in', {
+  it('GET /api/v1/users returns 403 for non-admin user', async () => {
+    const login = await request<ApiSuccess<AuthSessionResponse>>('/api/v1/auth/sign-in', {
       method: 'POST',
       body: JSON.stringify({ identity: 'agung', password: 'secret-password' }),
     });
 
-    const res = await request<ApiError>('/v1/users', {
+    const res = await request<ApiError>('/api/v1/users', {
       token: login.body.data.accessToken,
     });
 
@@ -229,13 +234,13 @@ describe('Auth guards & INVALID_CREDENTIALS', () => {
     assert.equal(res.body.error.code, 'FORBIDDEN');
   });
 
-  it('GET /v1/users/profile/:userId blocks non-admin viewing another user profile', async () => {
-    const login = await request<ApiSuccess<AuthSessionResponse>>('/v1/auth/sign-in', {
+  it('GET /api/v1/users/profile/:userId blocks non-admin viewing another user profile', async () => {
+    const login = await request<ApiSuccess<AuthSessionResponse>>('/api/v1/auth/sign-in', {
       method: 'POST',
       body: JSON.stringify({ identity: 'agung', password: 'secret-password' }),
     });
 
-    const res = await request<ApiError>('/v1/users/profile/11111111-1111-4111-8111-111111111111', {
+    const res = await request<ApiError>('/api/v1/users/profile/11111111-1111-4111-8111-111111111111', {
       token: login.body.data.accessToken,
     });
 
@@ -246,7 +251,7 @@ describe('Auth guards & INVALID_CREDENTIALS', () => {
 
 describe('Admin role management & LAST_ADMIN guard', () => {
   async function getAdminToken(): Promise<string> {
-    const login = await request<ApiSuccess<AuthSessionResponse>>('/v1/auth/sign-in', {
+    const login = await request<ApiSuccess<AuthSessionResponse>>('/api/v1/auth/sign-in', {
       method: 'POST',
       body: JSON.stringify({ identity: 'admin', password: 'admin-password-123' }),
     });
@@ -254,11 +259,11 @@ describe('Admin role management & LAST_ADMIN guard', () => {
     return login.body.data.accessToken;
   }
 
-  it('PATCH /v1/users/:userId/role promotes non-admin to admin and allows demotion when >1 admin', async () => {
+  it('PATCH /api/v1/users/:userId/role promotes non-admin to admin and allows demotion when >1 admin', async () => {
     const adminToken = await getAdminToken();
     const targetId = '22222222-2222-4222-8222-222222222222';
 
-    const promote = await request<ApiSuccess<UserProfile>>(`/v1/users/${targetId}/role`, {
+    const promote = await request<ApiSuccess<UserProfile>>(`/api/v1/users/${targetId}/role`, {
       method: 'PATCH',
       token: adminToken,
       body: JSON.stringify({ isAdmin: true }),
@@ -267,7 +272,7 @@ describe('Admin role management & LAST_ADMIN guard', () => {
     assert.equal(promote.status, 200);
     assert.equal(promote.body.data.isAdmin, true);
 
-    const demote = await request<ApiSuccess<UserProfile>>(`/v1/users/${targetId}/role`, {
+    const demote = await request<ApiSuccess<UserProfile>>(`/api/v1/users/${targetId}/role`, {
       method: 'PATCH',
       token: adminToken,
       body: JSON.stringify({ isAdmin: false }),
@@ -277,11 +282,11 @@ describe('Admin role management & LAST_ADMIN guard', () => {
     assert.equal(demote.body.data.isAdmin, false);
   });
 
-  it('PATCH /v1/users/:userId/role returns 409 LAST_ADMIN when demoting the only admin', async () => {
+  it('PATCH /api/v1/users/:userId/role returns 409 LAST_ADMIN when demoting the only admin', async () => {
     const adminToken = await getAdminToken();
     const adminId = '11111111-1111-4111-8111-111111111111';
 
-    const res = await request<ApiError>(`/v1/users/${adminId}/role`, {
+    const res = await request<ApiError>(`/api/v1/users/${adminId}/role`, {
       method: 'PATCH',
       token: adminToken,
       body: JSON.stringify({ isAdmin: false }),
@@ -292,11 +297,11 @@ describe('Admin role management & LAST_ADMIN guard', () => {
     assert.equal(res.body.error.code, 'LAST_ADMIN');
   });
 
-  it('DELETE /v1/users/profile/:userId returns 409 LAST_ADMIN when deleting the only admin', async () => {
+  it('DELETE /api/v1/users/profile/:userId returns 409 LAST_ADMIN when deleting the only admin', async () => {
     const adminToken = await getAdminToken();
     const adminId = '11111111-1111-4111-8111-111111111111';
 
-    const res = await request<ApiError>(`/v1/users/profile/${adminId}`, {
+    const res = await request<ApiError>(`/api/v1/users/profile/${adminId}`, {
       method: 'DELETE',
       token: adminToken,
     });

@@ -1,0 +1,27 @@
+{% extends "layouts/auth-admin.njk" %}
+
+{% block content %}
+<p class="login-box-msg">Sign in to start your admin session</p>
+
+<form id="adminSignInForm" novalidate>
+  <div class="alert alert-danger py-2 small d-none" role="alert" data-auth-error></div>
+
+  <div class="input-group mb-3">
+    <input type="text" name="identity" class="form-control" placeholder="Username or email" required autofocus />
+  </div>
+  <div class="input-group mb-3">
+    <input type="password" name="password" class="form-control" placeholder="Password" required />
+  </div>
+  <div class="d-grid mb-3">
+    <button type="submit" class="btn btn-primary">Sign In</button>
+  </div>
+</form>
+
+<p class="mb-0 text-center">
+  <a href="{{ adminBasePath }}/auth/forgot-password">Forgot password?</a>
+</p>
+{% endblock %}
+
+{% block scripts %}
+{{ viteAssets('resources/admin/auth/sign-in.ts') | safe }}
+{% endblock %}

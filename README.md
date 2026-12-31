@@ -1,19 +1,22 @@
 <div align="center">
   <h1>Minoiya</h1>
-  <p><strong>Modular TypeScript ESM HTTP/HTTPS Starter for Node.js</strong></p>
-  <p>A lightweight, production-ready Express 5 backend starter built with TypeScript ESM, Drizzle ORM (PostgreSQL), JWT access/refresh authentication, role-based access guards, Pino logging with daily rotation, and automated formatting/linting hooks.</p>
+  <p><strong>Modular TypeScript ESM MVC/MPA HTTP/HTTPS Starter for Node.js</strong></p>
+  <p>A lightweight, production-ready Express 5 full-stack starter built with TypeScript ESM, Nunjucks templates, Vite asset bundling, Bootstrap 5, AdminLTE v4, Drizzle ORM (PostgreSQL), JWT cookie/bearer authentication, role-based access guards, Pino logging with daily rotation, and automated formatting/linting hooks.</p>
 </div>
 
 ---
 
 ## Overview
 
-**Minoiya** provides a clean, modular foundation for building scalable TypeScript backend services without unnecessary boilerplate. The application runs on Node.js with Express 5, PostgreSQL + Drizzle ORM, structured logging via Pino, optional HTTPS certificate loading, graceful shutdown on `SIGTERM`/`SIGINT` (including database pool cleanup), and automatic port fallback when a port is occupied.
+**Minoiya** provides a clean, modular foundation for building scalable TypeScript web applications and APIs without unnecessary boilerplate. The application runs on Node.js with Express 5, Nunjucks server-side views, Vite-bundled frontend assets (separate `web`, `admin`, and `shared` entries), PostgreSQL + Drizzle ORM, structured logging via Pino, optional HTTPS certificate loading, graceful shutdown on `SIGTERM`/`SIGINT` (including database pool cleanup), and automatic port fallback when a port is occupied.
 
-- **Express 5 + Native HTTP/HTTPS Entrypoint:** Serves standardized JSON responses (`success`, `data`/`error`, `meta.requestId`) with `helmet`, `cors`, and `x-request-id` tracing. Supports `ENABLE_HTTPS=true` with `SSL_KEY_FILE` and `SSL_CERT_FILE`.
+- **Express 5 + Native HTTP/HTTPS Entrypoint:** Serves HTML pages (Nunjucks) and standardized JSON API responses (`success`, `data`/`error`, `meta.requestId`) with `helmet`, `cors`, and `x-request-id` tracing. Supports `ENABLE_HTTPS=true` with `SSL_KEY_FILE` and `SSL_CERT_FILE`.
+- **Subdomain-Compatible Multi-Area Routing:** Cleanly separates `api`, `web`, and `admin` namespaces. Supports both subdomain routing (`admin.example.com`) and path fallback (`/admin`) via `adminBasePath` (`setAdminBasePath` middleware).
+- **Nunjucks MPA Views + Vite Asset Pipeline:** Uses separate `resources/web/web.ts` (Bootstrap 5 + user profile dropdown) and `resources/admin/admin.ts` (AdminLTE v4 + DataTables v2) bundles with a dynamic `viteAssets()` helper and `layouts`/`partials` structure for both web and admin areas.
 - **PostgreSQL & Drizzle ORM:** Schema-first database setup with `drizzle-kit` migrations, admin seeder (`db:seed`), and `users` table modeling.
-- **JWT Authentication & Token Rotation:** Short-lived access tokens and long-lived refresh tokens signed with separate secrets (`jose`), `scrypt` password hashing (`node:crypto`), and `POST /v1/auth/refresh` rotation.
-- **Role-Based Access Control (Admin Guard):** `requireAuth` and `requireAdmin` middlewares, self-or-admin profile access checks, role management endpoint (`PATCH /v1/users/:userId/role`), and `LAST_ADMIN` protection.
+- **JWT Authentication (Cookie + Bearer) & Guest Redirects:** Short-lived access tokens and long-lived refresh tokens signed with separate secrets (`jose`), `scrypt` password hashing (`node:crypto`), HttpOnly cookie support (`access_token`/`refresh_token`), `POST /api/v1/auth/refresh` rotation, optional `attachCurrentUser` middleware for public pages, and `redirectIfAuthenticated` / `redirectIfAdminAuthenticated` guest-only guards.
+- **Admin Dashboard & User Management CRUD:** Populated AdminLTE v4 dashboard with live user statistics (total users, admins, new users in 7 days, recent registrations) and server runtime info, plus server-side DataTables v2 user management with Bootstrap 5 modals and Axios handlers (`create`, `edit`, `delete`, and `toggle role`).
+- **Role-Based Access Control (Admin Guard):** `requireAuth`, `requireAdmin`, and `requireAdminPage` middlewares, self-or-admin profile access checks, role management endpoint (`PATCH /api/v1/users/:userId/role`), and `LAST_ADMIN` protection.
 - **Request Validation:** Constant `ValidationChain[]` rules using `express-validator` paired with a centralized `validateRequest` middleware.
 - **Structured Logging with Daily Rotation:** `pino` + `pino-http` with `pino-roll` daily log rotation (`logs/app-YYYY-MM-DD.log`), sensitive field redaction (`authorization`, `cookie`, passwords, `refreshToken`), `pino-pretty` in development, and automatic silencing during tests.
 - **TypeScript ESM & Subpath Aliases:** Configured with `"type": "module"`, `module: "nodenext"`, `strict: true`, `#*` subpath imports, and `tsx` for watch-mode development.
@@ -23,84 +26,51 @@
 
 ## Project Structure
 
-```text
-typescript-blank/
+```txt
+mvc-platform/
 ├── .husky/
-│   ├── _/
-│   └── pre-commit
+│   └── _/
 ├── drizzle/
-│   ├── meta/
-│   │   ├── 0000_snapshot.json
-│   │   └── _journal.json
-│   └── 0000_salty_young_avengers.sql
+│   └── meta/
+├── resources/
+│   ├── admin/
+│   │   ├── auth/
+│   │   └── users/
+│   ├── shared/
+│   └── web/
+│       └── auth/
 ├── scripts/
-│   └── init-env.ts
 ├── src/
 │   ├── config/
-│   │   ├── env.ts
-│   │   ├── logger.ts
-│   │   └── security.ts
 │   ├── contracts/
-│   │   ├── auth.ts
-│   │   ├── common.ts
-│   │   └── user.ts
 │   ├── controllers/
-│   │   ├── auth.ts
-│   │   ├── index.ts
-│   │   └── user.ts
+│   │   └── api/
 │   ├── database/
 │   │   ├── models/
-│   │   │   └── user.ts
-│   │   ├── seeders/
-│   │   │   └── user.ts
-│   │   ├── index.ts
-│   │   └── schema.ts
+│   │   └── seeders/
 │   ├── middlewares/
-│   │   ├── auth.ts
-│   │   ├── common.ts
-│   │   ├── error.ts
-│   │   └── validate.ts
 │   ├── routes/
-│   │   ├── auth.ts
-│   │   └── users.ts
+│   │   └── api/
 │   ├── services/
-│   │   ├── auth.ts
-│   │   └── user.ts
 │   ├── types/
-│   │   └── express.d.ts
 │   ├── utils/
-│   │   ├── logger.ts
-│   │   ├── network.ts
-│   │   └── password.ts
-│   ├── validators/
-│   │   ├── auth.ts
-│   │   └── user.ts
-│   └── app.ts
+│   └── validators/
 ├── tests/
-│   └── api.test.ts
-├── .dockerignore
-├── .editorconfig
-├── .env.example
-├── .gitattributes
-├── .gitignore
-├── .oxlintrc.json
-├── .prettierignore
-├── .prettierrc
-├── docker-compose.yml
-├── Dockerfile
-├── drizzle.config.ts
-├── LICENSE
-├── main.ts
-├── package.json
-├── pnpm-lock.yaml
-├── pnpm-workspace.yaml
-├── README.md
-└── tsconfig.json
+└── views/
+    ├── admin/
+    │   ├── auth/
+    │   └── users/
+    ├── layouts/
+    ├── partials/
+    │   ├── admin/
+    │   └── web/
+    └── web/
+        └── auth/
 ```
 
 ---
 
-## API Endpoints
+## Routes & API Endpoints
 
 ### System
 
@@ -108,28 +78,50 @@ typescript-blank/
 | :----- | :-------- | :--- | :------------------------------------ |
 | `GET`  | `/health` | No   | Health check (excluded from auto-log) |
 
-### Auth (`/v1/auth`)
+### Web Pages
 
-| Method | Path                        | Auth | Description                                      |
-| :----- | :-------------------------- | :--- | :----------------------------------------------- |
-| `POST` | `/v1/auth/sign-up`          | No   | Register a new user account                      |
-| `POST` | `/v1/auth/sign-in`          | No   | Authenticate and receive access + refresh tokens |
-| `POST` | `/v1/auth/refresh`          | No   | Rotate refresh token and issue a new token pair  |
-| `POST` | `/v1/auth/sign-out`         | No   | Revoke refresh token                             |
-| `POST` | `/v1/auth/forgot-password`  | No   | Request password reset / OTP                     |
-| `POST` | `/v1/auth/reset-password`   | No   | Reset password with reset token                  |
-| `POST` | `/v1/auth/otp-verification` | No   | Verify OTP code                                  |
+| Method | Path                     | Auth       | Description                                    |
+| :----- | :----------------------- | :--------- | :--------------------------------------------- |
+| `GET`  | `/`                      | Optional   | Public home page (shows user dropdown if auth) |
+| `GET`  | `/auth/sign-in`          | Guest Only | Web sign-in page (redirects to `/` if auth)    |
+| `GET`  | `/auth/sign-up`          | Guest Only | Web sign-up page                               |
+| `GET`  | `/auth/forgot-password`  | Guest Only | Forgot password page                           |
+| `GET`  | `/auth/reset-password`   | Guest Only | Reset password page                            |
+| `GET`  | `/auth/otp-verification` | Guest Only | OTP verification page                          |
 
-### Users (`/v1/users`)
+### Admin Pages (`/admin` or `admin.*` subdomain)
 
-| Method   | Path                        | Auth          | Description                                         |
-| :------- | :-------------------------- | :------------ | :-------------------------------------------------- |
-| `GET`    | `/v1/users`                 | Admin         | List all users                                      |
-| `POST`   | `/v1/users`                 | Admin         | Create a new user                                   |
-| `GET`    | `/v1/users/profile/:userId` | Owner / Admin | View user profile                                   |
-| `PATCH`  | `/v1/users/profile/:userId` | Owner / Admin | Update user profile                                 |
-| `PATCH`  | `/v1/users/:userId/role`    | Admin         | Promote/demote user admin role (`LAST_ADMIN` guard) |
-| `DELETE` | `/v1/users/profile/:userId` | Admin         | Delete user (`LAST_ADMIN` guard)                    |
+| Method | Path                     | Auth       | Description                                        |
+| :----- | :----------------------- | :--------- | :------------------------------------------------- |
+| `GET`  | `/`                      | Admin      | Admin dashboard (stats, recent users, server info) |
+| `GET`  | `/users`                 | Admin      | User management (DataTables v2 + CRUD modals)      |
+| `GET`  | `/auth/sign-in`          | Guest Only | Admin sign-in page                                 |
+| `GET`  | `/auth/forgot-password`  | Guest Only | Admin forgot password page                         |
+| `GET`  | `/auth/reset-password`   | Guest Only | Admin reset password page                          |
+| `GET`  | `/auth/otp-verification` | Guest Only | Admin OTP verification page                        |
+
+### Auth API (`/api/v1/auth`)
+
+| Method | Path                            | Auth | Description                                     |
+| :----- | :------------------------------ | :--- | :---------------------------------------------- |
+| `POST` | `/api/v1/auth/sign-up`          | No   | Register a new user account                     |
+| `POST` | `/api/v1/auth/sign-in`          | No   | Authenticate and issue cookies + JWT token pair |
+| `POST` | `/api/v1/auth/refresh`          | No   | Rotate refresh token and issue a new token pair |
+| `POST` | `/api/v1/auth/sign-out`         | No   | Revoke refresh token and clear auth cookies     |
+| `POST` | `/api/v1/auth/forgot-password`  | No   | Request password reset / OTP                    |
+| `POST` | `/api/v1/auth/reset-password`   | No   | Reset password with reset token                 |
+| `POST` | `/api/v1/auth/otp-verification` | No   | Verify OTP code                                 |
+
+### Users API (`/api/v1/users`)
+
+| Method   | Path                            | Auth          | Description                                         |
+| :------- | :------------------------------ | :------------ | :-------------------------------------------------- |
+| `GET`    | `/api/v1/users`                 | Admin         | List users (supports DataTables server-side params) |
+| `POST`   | `/api/v1/users`                 | Admin         | Create a new user                                   |
+| `GET`    | `/api/v1/users/profile/:userId` | Owner / Admin | View user profile                                   |
+| `PATCH`  | `/api/v1/users/profile/:userId` | Owner / Admin | Update user profile                                 |
+| `PATCH`  | `/api/v1/users/:userId/role`    | Admin         | Promote/demote user admin role (`LAST_ADMIN` guard) |
+| `DELETE` | `/api/v1/users/profile/:userId` | Admin         | Delete user (`LAST_ADMIN` guard)                    |
 
 ---
 
@@ -143,75 +135,63 @@ typescript-blank/
 
 ### Installation & Environment Setup
 
-```bash
 pnpm install
 pnpm env:init
-```
 
 `pnpm env:init` copies `.env.example` to `.env` (if missing) and automatically fills empty `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` values with cryptographically random 48-byte `base64url` strings. Update `DATABASE_URL` and `SEED_ADMIN_PASSWORD` in `.env` before running migrations.
 
 ### Database Migrations & Seeding
 
-```bash
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
-```
 
 To push schema changes directly without generating migration files during rapid local prototyping:
 
-```bash
 pnpm db:push
-```
 
 ### Local Development
 
-```bash
+Run the server and Vite client dev server:
+
 pnpm start:dev
-```
+pnpm dev:client
 
 ### Build & Run Production Output
 
-```bash
+Build both the server (TypeScript) and frontend assets (Vite), then start the production server:
+
+pnpm build:client
 pnpm build
 pnpm start
-```
 
 ### Testing
 
 Uses Node.js built-in test runner (`node:test`) with `tsx` and dependency-injected fakes (no live database required):
 
-```bash
 pnpm test
-```
 
 ### Checks, Linting & Formatting
 
-```bash
 pnpm check
 pnpm typecheck
 pnpm lint
 pnpm lint:fix
 pnpm format:check
 pnpm format:fix
-```
 
 ### Docker (Multi-Stage Alpine)
 
 Build and run directly with Docker:
 
-```bash
 docker build -t minoiya:0.0.1 .
 docker run --rm -p 3000:3000 --env-file .env --name minoiya-app minoiya:0.0.1
-```
 
 Or run with Docker Compose:
 
-```bash
 docker compose up --build -d
 docker compose logs -f app
 docker compose down
-```
 
 For HTTPS inside the container, mount your certificate directory and set `ENABLE_HTTPS=true` along with `SSL_KEY_FILE` and `SSL_CERT_FILE` pointing to the mounted paths (for example, `-v ./certs:/run/secrets:ro`).
 
@@ -249,7 +229,7 @@ Copy `.env.example` to `.env` (or run `pnpm env:init`) and adjust as needed:
 
 - **Code & Formatting:** Enforced via `.editorconfig`, `.prettierrc`, `.prettierignore`, and `.oxlintrc.json`.
 - **Commit Hooks:** `.husky/pre-commit` runs `pnpm exec lint-staged` on staged files (`oxlint --fix` + `prettier` on `.ts/.tsx`).
-- **Path Aliases:** Uses `#*` subpath imports defined in `package.json` (`imports`) and mirrored in `tsconfig.json` (`paths`).
+- **Path Aliases:** Uses `#*` subpath imports defined in `package.json` (`imports`) and mirrored in `tsconfig.json` (`paths`), plus `@/*` for frontend resources (`resources/tsconfig.json`).
 - **Password Hashing:** Uses Node.js built-in `scryptSync` + `randomBytes` + `timingSafeEqual` (zero native dependencies, Alpine-friendly).
 - **Production Secrets:** `src/config/security.ts` fails fast on startup in production if `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` is missing or shorter than 32 characters.
 

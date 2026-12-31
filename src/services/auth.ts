@@ -27,8 +27,11 @@ const revokedRefreshTokens = new Set<string>();
 const pendingResetTokens = new Map<string, string>();
 const pendingOtps = new Map<string, string>();
 
-async function issueSession(user: Pick<UserProfile, 'id' | 'username' | 'isAdmin'>): Promise<AuthSessionResponse> {
+async function issueSession(
+  user: Pick<UserProfile, 'id' | 'username' | 'isAdmin' | 'fullName'>
+): Promise<AuthSessionResponse> {
   const accessToken = await new SignJWT({
+    fullName: user.fullName,
     username: user.username,
     isAdmin: user.isAdmin,
     type: 'access',

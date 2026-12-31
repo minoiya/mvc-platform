@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title | default('Authentication') }} — Minoiya</title>
+  {{ viteAssets('resources/web/web.ts') | safe }}
+  {{ viteAssets('resources/web/auth/auth.ts') | safe }}
+  {% block styles %}{% endblock %}
+</head>
+
+<body class="auth-split-page">
+  <div class="container-fluid p-0">
+    <div class="row g-0 min-vh-100">
+      {# Left column: brand logo + heading + auth form #}
+      <div class="col-12 col-lg-6 auth-split-left">
+        <header>
+          <a href="/" class="auth-brand">
+            <span>Minoiya</span>
+          </a>
+        </header>
+
+        <main class="auth-center-wrapper">
+          <h1 class="auth-heading">{% block heading %}Welcome back{% endblock %}</h1>
+          <p class="auth-subheading">{% block subheading %}Sign in to continue to your account{% endblock %}</p>
+
+          <div class="auth-card">
+            {% block content %}{% endblock %}
+          </div>
+
+          {% block belowCard %}{% endblock %}
+        </main>
+      </div>
+
+      {# Right column: visual panel (hidden on mobile) #}
+      <div class="d-none d-lg-block col-lg-6 auth-split-right">
+        <div class="auth-visual-panel">
+          <img
+            src="{{ authImage | default('https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80') }}"
+            alt="Authentication visual" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>

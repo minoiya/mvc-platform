@@ -13,9 +13,36 @@ import type {
 import type { ApiError, ApiSuccess } from '#contracts/common';
 import type { UserProfile } from '#contracts/user';
 import * as defaultAuthService from '#services/auth';
+import { isProduction } from '#config/env';
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '#middlewares/auth';
+import { jwtAccessExpiresInSeconds, jwtRefreshExpiresInSeconds } from '#config/security';
 
 function getAuthService(req: Request): typeof defaultAuthService {
   return req.app.locals.services?.authService ?? defaultAuthService;
+}
+
+function setAuthCookies(res: Response, session: AuthSessionResponse): void {
+  const baseOptions = {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax' as const,
+    path: '/',
+  };
+
+  res.cookie(ACCESS_TOKEN_COOKIE, session.accessToken, {
+    ...baseOptions,
+    maxAge: jwtAccessExpiresInSeconds * 1000,
+  });
+
+  res.cookie(REFRESH_TOKEN_COOKIE, session.refreshToken, {
+    ...baseOptions,
+    maxAge: jwtRefreshExpiresInSeconds * 1000,
+  });
+}
+
+function clearAuthCookies(res: Response): void {
+  res.clearCookie(ACCESS_TOKEN_COOKIE, { path: '/' });
+  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
 }
 
 export async function signUp(req: Request, res: Response): Promise<Response> {
@@ -48,6 +75,8 @@ export async function signIn(req: Request, res: Response): Promise<Response> {
     return res.status(401).json(errorPayload);
   }
 
+  setAuthCookies(res, session);
+
   const payload: ApiSuccess<AuthSessionResponse> = {
     success: true,
     data: session,
@@ -60,6 +89,8 @@ export async function signIn(req: Request, res: Response): Promise<Response> {
 export function signOut(req: Request, res: Response): Response {
   const body = matchedData<SignOutRequest>(req, { locations: ['body'] });
   const result = getAuthService(req).signOut(body);
+
+  clearAuthCookies(res);
 
   const payload: ApiSuccess<{ revoked: boolean }> = {
     success: true,
@@ -151,6 +182,8 @@ export async function refreshToken(req: Request, res: Response): Promise<Respons
 
     return res.status(401).json(errorPayload);
   }
+
+  setAuthCookies(res, session);
 
   const payload: ApiSuccess<AuthSessionResponse> = {
     success: true,

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title | default('Admin Authentication') }} — Minoiya Admin</title>
+  {{ viteAssets('resources/admin/admin.ts') | safe }}
+  {% block styles %}{% endblock %}
+</head>
+
+<body class="login-page bg-body-secondary" data-admin-base-path="{{ adminBasePath | default('') }}">
+  <div class="login-box">
+    <div class="login-logo">
+      <a href="{{ adminBasePath or '/' }}"><b>Minoiya</b> Admin</a>
+    </div>
+
+    <div class="card card-outline card-primary shadow-sm">
+      <div class="card-body login-card-body">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>

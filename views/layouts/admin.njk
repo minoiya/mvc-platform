@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title | default('Admin Dashboard') }} - Minoiya</title>
+  {{ viteAssets('resources/admin/admin.ts') | safe }}
+  {% block styles %}{% endblock %}
+  <script>
+    (() => {
+      const stored = localStorage.getItem('minoiya-theme');
+      const mode = stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto';
+      const resolved =
+        mode === 'auto'
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+          : mode;
+      document.documentElement.setAttribute('data-bs-theme', resolved);
+    })();
+  </script>
+</head>
+
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary" data-admin-base-path="{{ adminBasePath | default('') }}">
+  <div class="app-wrapper">
+    {% include "partials/admin/header.njk" %}
+    {% include "partials/admin/sidebar.njk" %}
+
+    <main class="app-main">
+      <div class="app-content-header">
+        <div class="container-fluid">
+          <h3 class="mb-0">{{ pageTitle | default(title) }}</h3>
+        </div>
+      </div>
+      <div class="app-content">
+        <div class="container-fluid">
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </main>
+
+    {% include "partials/admin/footer.njk" %}
+  </div>
+
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>

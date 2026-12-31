@@ -17,6 +17,7 @@
       "#config/*": ["./src/config/*.ts"],
       "#contracts/*": ["./src/contracts/*.ts"],
       "#controllers": ["./src/controllers/index.ts"],
+      "#controllers/*": ["./src/controllers/*.ts"],
       "#database/*": ["./src/database/*.ts"],
       "#middlewares/*": ["./src/middlewares/*.ts"],
       "#routes/*": ["./src/routes/*.ts"],

@@ -1,0 +1,68 @@
+<nav class="app-header navbar navbar-expand-lg bg-body border-bottom">
+  <div class="container">
+    <a href="/" class="navbar-brand fw-semibold">
+      Minoiya
+    </a>
+
+    <!-- Always visible actions on mobile, aligned to the far right on desktop -->
+    <div class="d-flex align-items-center gap-2 order-lg-last">
+      {% if currentUser %}
+      <div class="dropdown user-menu">
+        <a href="#" class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" data-bs-toggle="dropdown"
+          aria-expanded="false">
+          <img src="https://adminlte.io/themes/v4/assets/img/user2-160x160.jpg"
+            class="user-image rounded-circle shadow-sm"
+            alt="{{ currentUser.fullName | default(currentUser.username) }}" />
+          <span class="d-none d-sm-inline text-nowrap">
+            {{ currentUser.fullName | default(currentUser.username) }}
+          </span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end shadow">
+          <li class="user-header text-bg-primary text-center p-3">
+            <img src="https://adminlte.io/themes/v4/assets/img/user2-160x160.jpg" class="rounded-circle shadow mb-2"
+              alt="{{ currentUser.fullName | default(currentUser.username) }}" />
+            <p class="mb-0">
+              {{ currentUser.fullName | default(currentUser.username) }}
+              <small class="d-block opacity-75">@{{ currentUser.username }}</small>
+            </p>
+          </li>
+          <li class="user-footer d-flex justify-content-between align-items-center p-2 bg-body-tertiary">
+            <a href="/admin"
+              class="btn btn-outline-secondary btn-sm {% if not currentUser.isAdmin %}invisible{% endif %}">
+              Admin
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm" data-auth-sign-out>
+              Sign out
+            </button>
+          </li>
+        </ul>
+      </div>
+      {% else %}
+      <a href="/auth/sign-in" class="btn btn-outline-primary btn-sm">Sign In</a>
+      <a href="/auth/sign-up" class="btn btn-primary btn-sm d-none d-lg-inline-block">Sign Up</a>
+      {% endif %}
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#webNavbar"
+        aria-controls="webNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+
+    <div class="collapse navbar-collapse" id="webNavbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a href="/" class="nav-link">Home</a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin" class="nav-link">Admin</a>
+        </li>
+        {% if not currentUser %}
+        <!-- Sign Up inside collapsed menu on mobile only -->
+        <li class="nav-item d-lg-none mt-2">
+          <a href="/auth/sign-up" class="btn btn-primary btn-sm w-100 py-2">Sign Up</a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>

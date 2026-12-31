@@ -7,6 +7,7 @@ export const userIdParamValidation: ValidationChain[] = [
 export const createUserValidation: ValidationChain[] = [
   body('username').trim().notEmpty().isString().isLength({ min: 3, max: 32 }),
   body('fullName').trim().notEmpty().isString().isLength({ min: 1, max: 120 }),
+  body('password').isString().isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
 ];
 
 export const updateProfileValidation: ValidationChain[] = [

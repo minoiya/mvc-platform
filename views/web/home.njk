@@ -1,0 +1,338 @@
+{% extends "layouts/web.njk" %}
+{% set showBreadcrumb = false %}
+
+{% block content %}
+<div class="row g-4 py-3">
+  {# Hero section #}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm bg-body-secondary">
+      <div class="card-body p-4 p-lg-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-8">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="badge text-bg-primary">TypeScript ESM</span>
+              <span class="badge text-bg-dark">Express 5</span>
+              <span class="badge text-bg-success">PostgreSQL + Drizzle ORM</span>
+              <span class="badge text-bg-info">AdminLTE v4 + Vite</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-3">Minoiya Platform Starter</h1>
+            <p class="lead text-body-secondary mb-4">
+              A modular TypeScript ESM HTTP/HTTPS starter engineered for RESTful APIs, server-rendered MVC views,
+              subdomain routing, and containerized production workflows.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="#getting-started" class="btn btn-primary">
+                <i class="bi bi-rocket-takeoff me-1"></i> Get Started
+              </a>
+              <a href="/admin" class="btn btn-outline-secondary">
+                <i class="bi bi-speedometer2 me-1"></i> Open Admin
+              </a>
+              <a href="/health" class="btn btn-outline-success" target="_blank" rel="noopener">
+                <i class="bi bi-heart-pulse me-1"></i> Health Check
+              </a>
+              <a href="https://github.com/minoiya/mvc-platform" class="btn btn-outline-secondary" target="_blank"
+                rel="noopener noreferrer">
+                <i class="bi bi-github me-1"></i> GitHub
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="card bg-body border mb-0">
+              <div class="card-header py-2 d-flex align-items-center justify-content-between">
+                <span class="small fw-semibold text-body-secondary">
+                  <i class="bi bi-terminal me-1"></i> Quick Start
+                </span>
+                <span class="badge text-bg-secondary">pnpm</span>
+              </div>
+              <div class="card-body p-3">
+                <pre class="mb-0 small"><code>git clone https://github.com/minoiya/mvc-platform.git
+cd mvc-platform
+pnpm install
+pnpm env:init
+pnpm db:push
+pnpm dev:client
+pnpm start:dev</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Core features overview #}
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="badge text-bg-primary p-2 me-2"><i class="bi bi-diagram-3"></i></span>
+          <h6 class="mb-0 fw-semibold">Subdomain Routing</h6>
+        </div>
+        <p class="small text-body-secondary mb-0">
+          Routes <code>admin.*</code> and <code>api.*</code> subdomains automatically with path-based fallbacks for
+          local development and tests.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="badge text-bg-success p-2 me-2"><i class="bi bi-shield-lock"></i></span>
+          <h6 class="mb-0 fw-semibold">Auth & Security</h6>
+        </div>
+        <p class="small text-body-secondary mb-0">
+          JWT access & refresh token rotation with <code>jose</code>, <code>scrypt</code> password hashing, Helmet CSP,
+          and CORS control.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="badge text-bg-warning p-2 me-2"><i class="bi bi-journal-text"></i></span>
+          <h6 class="mb-0 fw-semibold">Structured Logging</h6>
+        </div>
+        <p class="small text-body-secondary mb-0">
+          Daily rotated logs via Pino and <code>pino-roll</code>, sensitive field redaction, and request ID correlation.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <span class="badge text-bg-info p-2 me-2"><i class="bi bi-lightning-charge"></i></span>
+          <h6 class="mb-0 fw-semibold">Vite Multi-Entry</h6>
+        </div>
+        <p class="small text-body-secondary mb-0">
+          Auto-discovered modular assets under <code>resources/</code> with path alias support and CDN-ready manifest
+          resolution.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {# Interactive technical documentation tabs #}
+  <div class="col-12" id="getting-started">
+    <div class="card shadow-sm">
+      <div class="card-header p-0 border-bottom-0">
+        <ul class="nav nav-tabs px-3 pt-2" id="docsTab" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="install-tab" data-bs-toggle="tab" data-bs-target="#install-pane"
+              type="button" role="tab" aria-controls="install-pane" aria-selected="true">
+              <i class="bi bi-download me-1"></i> Installation
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="config-tab" data-bs-toggle="tab" data-bs-target="#config-pane" type="button"
+              role="tab" aria-controls="config-pane" aria-selected="false">
+              <i class="bi bi-sliders me-1"></i> Configuration
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="routing-tab" data-bs-toggle="tab" data-bs-target="#routing-pane" type="button"
+              role="tab" aria-controls="routing-pane" aria-selected="false">
+              <i class="bi bi-signpost-split me-1"></i> Routing & API
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="scripts-tab" data-bs-toggle="tab" data-bs-target="#scripts-pane" type="button"
+              role="tab" aria-controls="scripts-pane" aria-selected="false">
+              <i class="bi bi-code-slash me-1"></i> Scripts & Docker
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card-body">
+        <div class="tab-content" id="docsTabContent">
+          {# Installation tab #}
+          <div class="tab-pane fade show active" id="install-pane" role="tabpanel" aria-labelledby="install-tab">
+            <h5 class="mb-3">1. Prerequisites & Setup</h5>
+            <p class="text-body-secondary">
+              Ensure Node.js 24+, pnpm 12+, and PostgreSQL are installed on your machine.
+            </p>
+            <div class="bg-body-tertiary rounded p-3 mb-3">
+              <pre class="mb-0 small"><code># Clone the repository
+git clone https://github.com/minoiya/mvc-platform.git
+cd mvc-platform
+
+# Install dependencies
+pnpm install
+
+# Initialize .env and generate JWT secrets for empty keys
+pnpm env:init</code></pre>
+            </div>
+
+            <h5 class="mb-3">2. Database Migration & Seeding</h5>
+            <div class="bg-body-tertiary rounded p-3 mb-3">
+              <pre class="mb-0 small"><code># Generate and run Drizzle migrations
+pnpm db:generate
+pnpm db:migrate
+
+# Or push schema directly during development
+pnpm db:push
+
+# Seed default admin account
+pnpm db:seed</code></pre>
+            </div>
+
+            <h5 class="mb-3">3. Run Development Servers</h5>
+            <div class="bg-body-tertiary rounded p-3">
+              <pre class="mb-0 small"><code># Terminal 1: Vite dev server (client assets)
+pnpm dev:client
+
+# Terminal 2: Express server with watch mode
+pnpm start:dev</code></pre>
+            </div>
+          </div>
+
+          {# Configuration tab #}
+          <div class="tab-pane fade" id="config-pane" role="tabpanel" aria-labelledby="config-tab">
+            <h5 class="mb-3">Environment Variables</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Default</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>PORT</code></td>
+                    <td><code>3000</code></td>
+                    <td>HTTP/HTTPS listening port (auto-increments up to 65535 if occupied).</td>
+                  </tr>
+                  <tr>
+                    <td><code>NODE_ENV</code></td>
+                    <td><code>production</code></td>
+                    <td>Runtime mode: <code>development</code>, <code>test</code>, or <code>production</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>DATABASE_URL</code></td>
+                    <td>—</td>
+                    <td>PostgreSQL connection string used by Drizzle ORM.</td>
+                  </tr>
+                  <tr>
+                    <td><code>JWT_ACCESS_SECRET</code></td>
+                    <td>—</td>
+                    <td>Secret key for signing access tokens (minimum 32 chars in production).</td>
+                  </tr>
+                  <tr>
+                    <td><code>JWT_REFRESH_SECRET</code></td>
+                    <td>—</td>
+                    <td>Secret key for signing refresh tokens (minimum 32 chars in production).</td>
+                  </tr>
+                  <tr>
+                    <td><code>VITE_PORT</code></td>
+                    <td><code>5173</code></td>
+                    <td>Port used by Vite dev server during local development.</td>
+                  </tr>
+                  <tr>
+                    <td><code>ASSET_URL</code></td>
+                    <td><code>/assets</code></td>
+                    <td>Base URL for static assets or CDN origin in production.</td>
+                  </tr>
+                  <tr>
+                    <td><code>LOG_RETENTION_DAYS</code></td>
+                    <td><code>14</code></td>
+                    <td>Number of daily rotated log files retained by <code>pino-roll</code>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {# Routing & API tab #}
+          <div class="tab-pane fade" id="routing-pane" role="tabpanel" aria-labelledby="routing-tab">
+            <h5 class="mb-3">Subdomain & Path Mapping</h5>
+            <div class="table-responsive mb-4">
+              <table class="table table-sm table-bordered align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th>Subdomain</th>
+                    <th>Path Fallback</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Public Web</td>
+                    <td><code>example.com</code></td>
+                    <td><code>/</code></td>
+                  </tr>
+                  <tr>
+                    <td>Admin Dashboard</td>
+                    <td><code>admin.example.com</code></td>
+                    <td><code>/admin</code></td>
+                  </tr>
+                  <tr>
+                    <td>REST API</td>
+                    <td><code>api.example.com</code></td>
+                    <td><code>/api</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h5 class="mb-3">Core API Endpoints</h5>
+            <ul class="list-group list-group-flush">
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><span class="badge text-bg-success me-2">GET</span><code>/health</code></span>
+                <span class="small text-body-secondary">Service health status</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><span class="badge text-bg-primary me-2">POST</span><code>/api/v1/auth/sign-in</code></span>
+                <span class="small text-body-secondary">Authenticate and issue JWT pair</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><span class="badge text-bg-primary me-2">POST</span><code>/api/v1/auth/sign-up</code></span>
+                <span class="small text-body-secondary">Register a new user account</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><span class="badge text-bg-primary me-2">POST</span><code>/api/v1/auth/refresh</code></span>
+                <span class="small text-body-secondary">Rotate refresh token</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><span class="badge text-bg-success me-2">GET</span><code>/api/v1/users</code></span>
+                <span class="small text-body-secondary">List users (admin only)</span>
+              </li>
+            </ul>
+          </div>
+
+          {# Scripts & Docker tab #}
+          <div class="tab-pane fade" id="scripts-pane" role="tabpanel" aria-labelledby="scripts-tab">
+            <h5 class="mb-3">Available Scripts</h5>
+            <div class="bg-body-tertiary rounded p-3 mb-3">
+              <pre class="mb-0 small"><code>pnpm check         # Run typecheck, oxlint, and prettier check
+pnpm test          # Run built-in Node.js test runner
+pnpm build         # Compile TypeScript server and Vite client assets
+pnpm start         # Run compiled production build</code></pre>
+            </div>
+
+            <h5 class="mb-3">Docker Compose</h5>
+            <div class="bg-body-tertiary rounded p-3">
+              <pre class="mb-0 small"><code># Build and start container in detached mode
+docker compose up --build -d
+
+# View application logs
+docker compose logs -f app</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
