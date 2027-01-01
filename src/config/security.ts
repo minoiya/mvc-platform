@@ -2,7 +2,7 @@ import type { ServerResponse } from 'node:http';
 import type { CorsOptions } from 'cors';
 import type { Response } from 'express';
 import type { HelmetOptions } from 'helmet';
-import { assetUrl, corsOrigin, isProduction } from '#config/env';
+import { apiSubdomain, assetUrl, corsOrigin, isProduction } from '#config/env';
 
 function requireSecret(name: string, devFallback: string): string {
   const value = process.env[name]?.trim();
@@ -19,6 +19,21 @@ const allowedOrigins = corsOrigin
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+const apiOrigins = apiSubdomain
+  ? allowedOrigins.flatMap((origin) => {
+      try {
+        const url = new URL(origin);
+        const parts = url.hostname.split('.');
+        const rootDomain = parts.length > 2 ? parts.slice(1).join('.') : url.hostname;
+        return [`${url.protocol}//${apiSubdomain}.${rootDomain}`];
+      } catch {
+        return [];
+      }
+    })
+  : [];
+
+const connectSrc = Array.from(new Set(["'self'", ...apiOrigins]));
 
 export const jwtAccessSecret = requireSecret('JWT_ACCESS_SECRET', 'dev-only-access-secret-change-me-min-32-chars');
 
@@ -65,6 +80,7 @@ export const helmetOptions: HelmetOptions = {
             'https://images.unsplash.com',
             ...(cdnOrigin ? [cdnOrigin] : []),
           ],
+          connectSrc,
         },
       }
     : false,
