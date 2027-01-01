@@ -21,3 +21,5 @@ export const adminSubdomain = (process.env.ADMIN_SUBDOMAIN ?? 'admin').trim().to
 export const apiSubdomain = (process.env.API_SUBDOMAIN ?? 'api').trim().toLowerCase();
 
 export const assetUrl = (process.env.ASSET_URL ?? '/assets').trim().replace(/\/+$/, '');
+
+export const cookieDomain = (process.env.COOKIE_DOMAIN ?? '').trim() || undefined;

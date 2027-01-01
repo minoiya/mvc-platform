@@ -1,6 +1,8 @@
-import { assetUrl, corsOrigin, isProduction } from '#config/env';
+import type { ServerResponse } from 'node:http';
 import type { CorsOptions } from 'cors';
+import type { Response } from 'express';
 import type { HelmetOptions } from 'helmet';
+import { assetUrl, corsOrigin, isProduction } from '#config/env';
 
 function requireSecret(name: string, devFallback: string): string {
   const value = process.env[name]?.trim();
@@ -13,6 +15,11 @@ function requireSecret(name: string, devFallback: string): string {
 
 const cdnOrigin = /^https?:\/\//i.test(assetUrl) ? new URL(assetUrl).origin : null;
 
+const allowedOrigins = corsOrigin
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 export const jwtAccessSecret = requireSecret('JWT_ACCESS_SECRET', 'dev-only-access-secret-change-me-min-32-chars');
 
 export const jwtRefreshSecret = requireSecret('JWT_REFRESH_SECRET', 'dev-only-refresh-secret-change-me-min-32-chars');
@@ -22,7 +29,20 @@ export const jwtAccessExpiresInSeconds = Number(process.env.JWT_EXPIRES_IN_SECON
 export const jwtRefreshExpiresInSeconds = Number(process.env.JWT_REFRESH_EXPIRES_IN_SECONDS ?? '604800');
 
 export const corsOptions: CorsOptions = {
-  origin: corsOrigin === '*' ? true : corsOrigin,
+  origin: (requestOrigin, callback) => {
+    // Allow non-browser requests (e.g., curl, server-to-server) or wildcard in dev
+    if (!requestOrigin || corsOrigin === '*') {
+      callback(null, true);
+      return;
+    }
+
+    if (allowedOrigins.includes(requestOrigin)) {
+      callback(null, true);
+      return;
+    }
+
+    callback(new Error(`Origin ${requestOrigin} is not allowed by CORS`));
+  },
   credentials: true,
 };
 
@@ -31,7 +51,11 @@ export const helmetOptions: HelmetOptions = {
     ? {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", ...(cdnOrigin ? [cdnOrigin] : [])],
+          scriptSrc: [
+            "'self'",
+            (_req, res: ServerResponse) => `'nonce-${(res as Response).locals.cspNonce}'`,
+            ...(cdnOrigin ? [cdnOrigin] : []),
+          ],
           styleSrc: ["'self'", "'unsafe-inline'", ...(cdnOrigin ? [cdnOrigin] : [])],
           fontSrc: ["'self'", 'data:', ...(cdnOrigin ? [cdnOrigin] : [])],
           imgSrc: [

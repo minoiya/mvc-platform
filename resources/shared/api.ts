@@ -17,8 +17,12 @@ interface ApiSuccessResponse<T> {
   data: T;
 }
 
+function getApiBaseUrl(): string {
+  return document.body?.dataset.apiBaseUrl || '/api/v1';
+}
+
 export const apiClient = axios.create({
-  baseURL: '/api/v1',
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
   headers: {
     Accept: 'application/json',
@@ -28,7 +32,7 @@ export const apiClient = axios.create({
 
 // Separate axios instance so refresh requests bypass apiClient interceptors
 const refreshClient = axios.create({
-  baseURL: '/api/v1',
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
   headers: {
     Accept: 'application/json',

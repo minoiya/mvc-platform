@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { matchedData } from 'express-validator';
-import { isProduction } from '#config/env';
+import { cookieDomain, isProduction } from '#config/env';
 import { jwtAccessExpiresInSeconds, jwtRefreshExpiresInSeconds } from '#config/security';
 import type {
   AuthSessionResponse,
@@ -13,8 +13,8 @@ import type {
 } from '#contracts/auth';
 import type { ApiError, ApiSuccess } from '#contracts/common';
 import type { UserProfile } from '#contracts/user';
-import * as defaultAuthService from '#services/auth';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '#middlewares/auth';
+import * as defaultAuthService from '#services/auth';
 import { parseCookies } from '#utils/cookies';
 
 function getAuthService(req: Request): typeof defaultAuthService {
@@ -27,6 +27,7 @@ function setAuthCookies(res: Response, session: AuthSessionResponse): void {
     secure: isProduction,
     sameSite: 'lax' as const,
     path: '/',
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
   };
 
   res.cookie(ACCESS_TOKEN_COOKIE, session.accessToken, {
@@ -41,8 +42,13 @@ function setAuthCookies(res: Response, session: AuthSessionResponse): void {
 }
 
 function clearAuthCookies(res: Response): void {
-  res.clearCookie(ACCESS_TOKEN_COOKIE, { path: '/' });
-  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
+  const options = {
+    path: '/',
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
+  };
+
+  res.clearCookie(ACCESS_TOKEN_COOKIE, options);
+  res.clearCookie(REFRESH_TOKEN_COOKIE, options);
 }
 
 function extractRefreshToken(req: Request): string | undefined {

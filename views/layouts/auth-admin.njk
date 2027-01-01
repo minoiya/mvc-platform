@@ -9,7 +9,8 @@
   {% block styles %}{% endblock %}
 </head>
 
-<body class="login-page bg-body-secondary" data-admin-base-path="{{ adminBasePath | default('') }}">
+<body class="login-page bg-body-secondary" data-admin-base-path="{{ adminBasePath | default('') }}"
+  data-api-base-url="{{ apiBaseUrl | default('/api/v1') }}">
   <div class="login-box">
     <div class="login-logo">
       <a href="{{ adminBasePath or '/' }}"><b>Minoiya</b> Admin</a>

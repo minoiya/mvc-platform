@@ -7,7 +7,7 @@
   <title>{{ title | default('Admin Dashboard') }} - Minoiya</title>
   {{ viteAssets('resources/admin/admin.ts') | safe }}
   {% block styles %}{% endblock %}
-  <script>
+  <script nonce="{{ cspNonce }}">
     (() => {
       const stored = localStorage.getItem('minoiya-theme');
       const mode = stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto';
@@ -22,7 +22,8 @@
   </script>
 </head>
 
-<body class="layout-fixed sidebar-expand-lg bg-body-tertiary" data-admin-base-path="{{ adminBasePath | default('') }}">
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary" data-admin-base-path="{{ adminBasePath | default('') }}"
+  data-api-base-url="{{ apiBaseUrl | default('/api/v1') }}">
   <div class="app-wrapper">
     {% include "partials/admin/header.njk" %}
     {% include "partials/admin/sidebar.njk" %}

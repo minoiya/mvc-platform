@@ -4,8 +4,9 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import nunjucks from 'nunjucks';
 import { pinoHttp } from 'pino-http';
-import { isProduction, isTest } from '#config/env';
-import { requestId, setRouteArea } from '#middlewares/common';
+import { adminSubdomain, apiSubdomain, isProduction, isTest } from '#config/env';
+import { corsOptions, helmetOptions } from '#config/security';
+import { cspNonce, requestId, setApiBaseUrl, setRouteArea } from '#middlewares/common';
 import { errorHandler, notFoundHandler } from '#middlewares/error';
 import { subdomainRouter } from '#middlewares/subdomain';
 import adminRoutes from '#routes/admin';
@@ -15,7 +16,6 @@ import * as defaultAuthService from '#services/auth';
 import * as defaultUserService from '#services/user';
 import { logger } from '#utils/logger';
 import { viteAssets } from '#utils/vite';
-import { corsOptions, helmetOptions } from '#config/security';
 
 export interface AppServices {
   authService: typeof defaultAuthService;
@@ -34,6 +34,7 @@ export function createApp(services?: Partial<AppServices>): Express {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(cspNonce);
   app.use(helmet(helmetOptions));
   app.use(cors(corsOptions));
   app.use(express.json({ limit: '1mb' }));
@@ -80,10 +81,18 @@ export function createApp(services?: Partial<AppServices>): Express {
     res.json({ success: true, data: { status: 'ok' }, requestId: req.requestId });
   });
 
+  app.use(setApiBaseUrl);
   app.use(subdomainRouter({ admin: adminRoutes, api: apiRoutes }));
 
-  app.use('/api', setRouteArea('api'), apiRoutes);
-  app.use('/admin', setRouteArea('admin'), adminRoutes);
+  // Only mount path-based fallbacks when subdomain routing is not configured
+  if (!apiSubdomain) {
+    app.use('/api', setRouteArea('api'), apiRoutes);
+  }
+
+  if (!adminSubdomain) {
+    app.use('/admin', setRouteArea('admin'), adminRoutes);
+  }
+
   app.use('/', setRouteArea('web', { onlyIfUnset: true }), webRoutes);
 
   app.use(notFoundHandler);
